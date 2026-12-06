@@ -71,7 +71,7 @@ public sealed class OnboardPrService
             return Finish(repo, branch, title, dryRun, onboard, steps, pr);
         }
 
-        var add = await _gitTools.AddAsync(repo, new[] { relPath }, dryRun, cancellationToken).ConfigureAwait(false);
+        var add = await _gitTools.AddAsync(repo, new[] { target }, dryRun, cancellationToken).ConfigureAwait(false);
         steps.Add(ToStep("add", add));
         if (!Advance(add))
         {
