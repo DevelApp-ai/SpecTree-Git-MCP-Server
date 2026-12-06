@@ -17,6 +17,7 @@
     <ProjectReference Include="..\..\src\SpecTreeGitMcp.Policy\SpecTreeGitMcp.Policy.csproj" />
     <ProjectReference Include="..\..\src\SpecTreeGitMcp.Audit\SpecTreeGitMcp.Audit.csproj" />
     <ProjectReference Include="..\..\src\SpecTreeGitMcp.Mcp\SpecTreeGitMcp.Mcp.csproj" />
+    <ProjectReference Include="..\..\src\SpecTreeGitMcp.Providers\SpecTreeGitMcp.Providers.csproj" />
   </ItemGroup>
 
 </Project>

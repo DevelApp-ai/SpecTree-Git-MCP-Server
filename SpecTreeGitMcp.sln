@@ -16,6 +16,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SpecTreeGitMcp.Mcp", "src\S
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SpecTreeGitMcp.Cli", "src\SpecTreeGitMcp.Cli\SpecTreeGitMcp.Cli.csproj", "{11111111-1111-1111-1111-111111111107}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SpecTreeGitMcp.Providers", "src\SpecTreeGitMcp.Providers\SpecTreeGitMcp.Providers.csproj", "{11111111-1111-1111-1111-111111111110}"
+EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SpecTreeGitMcp.Tests", "tests\SpecTreeGitMcp.Tests\SpecTreeGitMcp.Tests.csproj", "{11111111-1111-1111-1111-111111111108}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SpecTreeGitMcp.ArchitectureTests", "tests\SpecTreeGitMcp.ArchitectureTests\SpecTreeGitMcp.ArchitectureTests.csproj", "{11111111-1111-1111-1111-111111111109}"
@@ -62,5 +64,9 @@ Global
 		{11111111-1111-1111-1111-111111111109}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{11111111-1111-1111-1111-111111111109}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{11111111-1111-1111-1111-111111111109}.Release|Any CPU.Build.0 = Release|Any CPU
+		{11111111-1111-1111-1111-111111111110}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{11111111-1111-1111-1111-111111111110}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{11111111-1111-1111-1111-111111111110}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{11111111-1111-1111-1111-111111111110}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

@@ -38,8 +38,8 @@ catalog in docs/traceability/index.md links every ID to ADR, code and test.
 
 | ID | Requirement |
 |----|-------------|
-| GIT-C-001 | Provider adapters (GitHub first) behind the same policy engine |
-| GIT-C-002 | spectree_onboard can open the result as a PR via the provider adapter |
+| GIT-C-001 | Provider adapters (GitHub first) behind the same policy engine (satisfied by src/SpecTreeGitMcp.Providers + Mcp/ProviderTools.cs, ADR-0008) |
+| GIT-C-002 | Changes flow to main as PRs opened via the provider adapter: github_pr_create (ADR-0008), human-approved |
 | GIT-C-003 | Remote repo support over SSH/HTTPS with credential passthrough rules |
 
 ## Won't Have (v1)

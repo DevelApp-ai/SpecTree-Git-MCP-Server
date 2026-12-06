@@ -8,7 +8,7 @@ import rego.v1
 
 governed_prefixes := ["src/", "docs/adrs/", "docs/requirements/", "docs/traceability/", "policies/", ".github/workflows/"]
 
-known_adrs := {"ADR-0001", "ADR-0002", "ADR-0003", "ADR-0004", "ADR-0005", "ADR-0006", "ADR-0007"}
+known_adrs := {"ADR-0001", "ADR-0002", "ADR-0003", "ADR-0004", "ADR-0005", "ADR-0006", "ADR-0007", "ADR-0008"}
 
 changed_governed contains path if {
 	some path in input.changed_files
