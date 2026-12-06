@@ -38,7 +38,7 @@ public sealed class GitToolServiceTests
         Git = new GitConfig { Exe = "git", TimeoutSeconds = 30, MaxOutputBytes = 1024 * 1024 }
     };
 
-    private static async Task<(string Root, GitOperations Ops, GitToolService Service, string AuditPath)> CreateServiceAsync(string actor)
+    private static async Task<(string Root, GitOperations Ops, GitToolService Service, AuditLog Audit, string AuditPath)> CreateServiceAsync(string actor)
     {
         var root = Path.Combine(Path.GetTempPath(), $"sgt-svc-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
@@ -51,8 +51,9 @@ public sealed class GitToolServiceTests
         var auditPath = Path.Combine(Path.GetTempPath(), $"sgt-audit-{Guid.NewGuid():N}.jsonl");
         var ops = new GitOperations(proc, new RepoScope(new[] { new RepoRoot(root, "testrepo") }));
         var engine = new PolicyEngine(new ConfigLoadResult(TestConfig(), true, new List<string>()));
-        var service = new GitToolService(ops, engine, new AuditLog(auditPath), actor);
-        return (root, ops, service, auditPath);
+        var audit = new AuditLog(auditPath);
+        var service = new GitToolService(ops, engine, audit, actor);
+        return (root, ops, service, audit, auditPath);
     }
 
     private static void DeleteTree(string root)
@@ -68,7 +69,7 @@ public sealed class GitToolServiceTests
     [Fact]
     public async Task Add_and_commit_flow_executes_and_audits()
     {
-        var (root, ops, service, auditPath) = await CreateServiceAsync("agent");
+        var (root, ops, service, audit, auditPath) = await CreateServiceAsync("agent");
         try
         {
             var add = await service.AddAsync("testrepo", new[] { Path.Combine(root, "a.txt") }, dryRun: false);
@@ -86,6 +87,7 @@ public sealed class GitToolServiceTests
         }
         finally
         {
+            audit.Dispose();
             DeleteTree(root);
             if (File.Exists(auditPath))
             {
@@ -97,7 +99,7 @@ public sealed class GitToolServiceTests
     [Fact]
     public async Task Dry_run_reports_argv_without_executing()
     {
-        var (root, ops, service, auditPath) = await CreateServiceAsync("agent");
+        var (root, ops, service, audit, auditPath) = await CreateServiceAsync("agent");
         try
         {
             var dry = await service.CommitAsync("testrepo", "Init (#1)", dryRun: true);
@@ -111,6 +113,7 @@ public sealed class GitToolServiceTests
         }
         finally
         {
+            audit.Dispose();
             DeleteTree(root);
             if (File.Exists(auditPath))
             {
@@ -122,7 +125,7 @@ public sealed class GitToolServiceTests
     [Fact]
     public async Task Agent_push_to_main_is_denied_and_audited()
     {
-        var (root, ops, service, auditPath) = await CreateServiceAsync("agent");
+        var (root, ops, service, audit, auditPath) = await CreateServiceAsync("agent");
         try
         {
             var push = await service.PushAsync("testrepo", "origin", "main", setUpstream: false, dryRun: false);
@@ -136,6 +139,7 @@ public sealed class GitToolServiceTests
         }
         finally
         {
+            audit.Dispose();
             DeleteTree(root);
             if (File.Exists(auditPath))
             {
@@ -147,7 +151,7 @@ public sealed class GitToolServiceTests
     [Fact]
     public async Task Commit_convention_is_enforced()
     {
-        var (root, ops, service, auditPath) = await CreateServiceAsync("agent");
+        var (root, ops, service, audit, auditPath) = await CreateServiceAsync("agent");
         try
         {
             var bad = await service.CommitAsync("testrepo", "no pr suffix", dryRun: false);
@@ -156,6 +160,7 @@ public sealed class GitToolServiceTests
         }
         finally
         {
+            audit.Dispose();
             DeleteTree(root);
             if (File.Exists(auditPath))
             {
