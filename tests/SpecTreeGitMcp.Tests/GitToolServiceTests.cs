@@ -66,6 +66,19 @@ public sealed class GitToolServiceTests
         Directory.Delete(root, recursive: true);
     }
 
+    private static List<string> ReadAuditLines(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        var lines = new List<string>();
+        while (reader.ReadLine() is { } line)
+        {
+            lines.Add(line);
+        }
+
+        return lines;
+    }
+
     [Fact]
     public async Task Add_and_commit_flow_executes_and_audits()
     {
@@ -81,7 +94,7 @@ public sealed class GitToolServiceTests
             Assert.True(commit.Allowed);
             Assert.True(commit.Result!.Success, commit.Result.StdErr);
 
-            var lines = File.ReadAllLines(auditPath);
+            var lines = ReadAuditLines(auditPath);
             Assert.Equal(2, lines.Length);
             Assert.Contains("\"command\":\"commit\"", lines[1]);
         }
@@ -133,7 +146,7 @@ public sealed class GitToolServiceTests
             Assert.Equal("protected-branch", push.Decision);
             Assert.Null(push.Result);
 
-            var lines = File.ReadAllLines(auditPath);
+            var lines = ReadAuditLines(auditPath);
             Assert.Single(lines);
             Assert.Contains("\"decision\":\"protected-branch\"", lines[0]);
         }
