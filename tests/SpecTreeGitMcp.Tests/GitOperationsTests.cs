@@ -15,6 +15,18 @@ public sealed class GitOperationsTests
     private static readonly string[] CommitArgs = ["commit", "-m", "Init (#1)"];
     private static readonly string[] BranchFeatureArgs = ["branch", "feature/x"];
 
+
+    private static void DeleteTree(string root)
+    {
+        // git object files are read-only on Windows; clear the flag before deleting
+        foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+        {
+            File.SetAttributes(file, FileAttributes.Normal);
+        }
+
+        Directory.Delete(root, recursive: true);
+    }
+
     private static async Task<(string Root, GitOperations Ops, GitProcess Proc)> CreateRepoAsync()
     {
         var root = Path.Combine(Path.GetTempPath(), $"sgt-repo-{Guid.NewGuid():N}");
@@ -43,7 +55,7 @@ public sealed class GitOperationsTests
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            DeleteTree(root);
         }
     }
 
@@ -59,7 +71,7 @@ public sealed class GitOperationsTests
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            DeleteTree(root);
         }
     }
 
@@ -77,7 +89,7 @@ public sealed class GitOperationsTests
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            DeleteTree(root);
         }
     }
 
@@ -94,7 +106,7 @@ public sealed class GitOperationsTests
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            DeleteTree(root);
         }
     }
 
@@ -108,7 +120,7 @@ public sealed class GitOperationsTests
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            DeleteTree(root);
         }
     }
 
@@ -123,7 +135,7 @@ public sealed class GitOperationsTests
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            DeleteTree(root);
         }
     }
 }
