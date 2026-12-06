@@ -13,6 +13,7 @@ public sealed class GitToolServiceTests
     private static readonly string[] InitArgs = ["init"];
     private static readonly string[] ConfigEmailArgs = ["config", "user.email", "test@example.com"];
     private static readonly string[] ConfigNameArgs = ["config", "user.name", "Test"];
+    private static readonly string[] CommitArgv = ["commit", "-m", "Init (#1)"];
 
     private static ServerConfig TestConfig() => new()
     {
@@ -103,7 +104,7 @@ public sealed class GitToolServiceTests
             Assert.True(dry.Allowed);
             Assert.True(dry.DryRun);
             Assert.Null(dry.Result);
-            Assert.Equal(new[] { "commit", "-m", "Init (#1)" }, dry.Argv);
+            Assert.Equal(CommitArgv, dry.Argv);
 
             var log = await ops.LogAsync("testrepo", count: 10, oneline: true);
             Assert.False(log.Success); // no commits exist yet: git log fails on empty repo

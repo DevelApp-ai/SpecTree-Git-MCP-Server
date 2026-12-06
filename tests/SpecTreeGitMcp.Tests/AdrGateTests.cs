@@ -6,11 +6,12 @@ namespace SpecTreeGitMcp.Tests;
 
 public sealed class AdrGateTests
 {
+    private static readonly string[] ExpectedIds = ["ADR-0001", "ADR-0002"];
     [Fact]
     public void FindCitations_extracts_distinct_adr_ids()
     {
         var ids = AdrGate.FindCitations("governed by ADR-0001 and ADR-0002; again ADR-0001");
-        Assert.Equal(new[] { "ADR-0001", "ADR-0002" }, ids);
+        Assert.Equal(ExpectedIds, ids);
     }
 
     [Fact]
