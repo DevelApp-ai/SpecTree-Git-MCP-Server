@@ -17,4 +17,28 @@ public sealed class LayeringTests
 
         Assert.True(result.IsSuccessful);
     }
+
+    [Fact]
+    public void Policy_should_not_depend_on_mcp()
+    {
+        var result = Types
+            .InAssembly(typeof(SpecTreeGitMcp.Policy.PolicyEngine).Assembly)
+            .ShouldNot()
+            .HaveDependencyOn("SpecTreeGitMcp.Mcp")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful);
+    }
+
+    [Fact]
+    public void Audit_should_not_depend_on_mcp()
+    {
+        var result = Types
+            .InAssembly(typeof(SpecTreeGitMcp.Audit.AuditLog).Assembly)
+            .ShouldNot()
+            .HaveDependencyOn("SpecTreeGitMcp.Mcp")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful);
+    }
 }
