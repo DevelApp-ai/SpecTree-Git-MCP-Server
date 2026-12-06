@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 using SpecTreeGitMcp.Audit;
+using SpecTreeGitMcp.Domain;
 using SpecTreeGitMcp.Git;
 using SpecTreeGitMcp.Policy;
 using SpecTreeGitMcp.Providers;
@@ -105,7 +106,7 @@ public sealed class ProviderToolService
         }
 
         var outcome = new PrOutcome(decision.Allow, decision.Allow ? "allowed" : decision.Rule, dryRun, $"GET /repos/{{owner}}/{{repo}}/pulls/{prNumber}/check-runs", null, Array.Empty<PrInfo>(), checks, Array.Empty<string>());
-        Audit("pr_checks", repo, new[] { prNumber.ToString() }, outcome.Decision);
+        Audit("pr_checks", repo, new[] { prNumber.ToString(System.Globalization.CultureInfo.InvariantCulture) }, outcome.Decision);
         return outcome;
     }
 

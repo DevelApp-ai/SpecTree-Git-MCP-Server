@@ -58,8 +58,8 @@ public sealed class ProviderTools
             decision = o.Decision,
             dryRun = o.DryRun,
             request = o.Request,
-            pr = o.Pr is null ? null : new { number = o.Pr.Number, title = o.Pr.Title, state = o.Pr.State, url = o.Pr.Url, head = o.Pr.HeadBranch, base = o.Pr.BaseBranch },
-            prs = o.Prs.Select(p => new { number = p.Number, title = p.Title, state = p.State, url = p.Url, head = p.HeadBranch, base = p.BaseBranch }),
+            pr = o.Pr is null ? null : new { number = o.Pr.Number, title = o.Pr.Title, state = o.Pr.State, url = o.Pr.Url, head = o.Pr.HeadBranch, @base = o.Pr.BaseBranch },
+            prs = o.Prs.Select(p => new { number = p.Number, title = p.Title, state = p.State, url = p.Url, head = p.HeadBranch, @base = p.BaseBranch }),
             checks = o.Checks.Select(c => new { name = c.Name, status = c.Status, conclusion = c.Conclusion, url = c.Url }),
             adrFindings = o.AdrFindings
         },
