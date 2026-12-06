@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\SpecTreeGitMcp.Domain\SpecTreeGitMcp.Domain.csproj" />
+    <ProjectReference Include="..\..\src\SpecTreeGitMcp.Git\SpecTreeGitMcp.Git.csproj" />
     <ProjectReference Include="..\..\src\SpecTreeGitMcp.Policy\SpecTreeGitMcp.Policy.csproj" />
     <ProjectReference Include="..\..\src\SpecTreeGitMcp.Audit\SpecTreeGitMcp.Audit.csproj" />
   </ItemGroup>
