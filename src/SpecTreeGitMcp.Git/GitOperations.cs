@@ -21,14 +21,12 @@ public sealed class GitOperations
         _scope = scope;
     }
 
-    public Task<GitResult> StatusAsync(string repo, bool porcelain, CancellationToken cancellationToken = default)
-    {
-        return RunCheckedAsync(repo, porcelain ? StatusPorcelainArgs : StatusArgs, cancellationToken);
-    }
+    public Task<GitResult> StatusAsync(string repo, bool porcelain, CancellationToken cancellationToken = default) =>
+        RunCheckedAsync(repo, porcelain ? StatusPorcelainArgs : StatusArgs, cancellationToken);
 
     public Task<GitResult> DiffAsync(string repo, string? path, bool staged, string? reference, CancellationToken cancellationToken = default)
     {
-        var root = ResolveOrThrow(repo);
+        var root = ResolveRepoOrThrow(repo);
         var args = new List<string> { "diff" };
         if (staged)
         {
@@ -63,7 +61,7 @@ public sealed class GitOperations
     public Task<GitResult> ShowAsync(string repo, string revision, string? path, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(revision);
-        var root = ResolveOrThrow(repo);
+        var root = ResolveRepoOrThrow(repo);
         var args = new List<string> { "show", revision };
         if (path is not null)
         {
@@ -80,9 +78,13 @@ public sealed class GitOperations
     public Task<GitResult> RemoteListAsync(string repo, CancellationToken cancellationToken = default) =>
         RunCheckedAsync(repo, RemoteArgs, cancellationToken);
 
-    private Task<GitResult> RunCheckedAsync(string repo, IReadOnlyList<string> args, CancellationToken cancellationToken) =>
-        _process.RunAsync(ResolveOrThrow(repo), args, cancellationToken);
+    /// <summary>Runs an arbitrary allowlisted git subcommand inside a configured repo root.</summary>
+    public Task<GitResult> RunRawAsync(string repo, IReadOnlyList<string> args, CancellationToken cancellationToken = default) =>
+        _process.RunAsync(ResolveRepoOrThrow(repo), args, cancellationToken);
 
-    private string ResolveOrThrow(string repo) =>
+    public string ResolveRepoOrThrow(string repo) =>
         _scope.ResolveRepo(repo) ?? throw new InvalidOperationException($"repo '{repo}' is not a configured repo root");
+
+    private Task<GitResult> RunCheckedAsync(string repo, IReadOnlyList<string> args, CancellationToken cancellationToken) =>
+        _process.RunAsync(ResolveRepoOrThrow(repo), args, cancellationToken);
 }
