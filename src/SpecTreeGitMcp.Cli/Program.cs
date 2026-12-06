@@ -16,6 +16,8 @@ internal sealed class Program
 {
     private static readonly string[] GitVersionArgs = ["--version"];
 
+    private static readonly JsonSerializerOptions JsonOptions = new();
+
     private static async Task<int> Main(string[] args)
     {
         if (args.Length == 0 || args[0] == "--help")
@@ -55,16 +57,20 @@ internal sealed class Program
         checks["git"] = new { ok = git.Success, version = git.StdOut.Trim(), stderr = git.StdErr };
 
         var schemaNames = typeof(PolicyEngine).Assembly.GetManifestResourceNames();
-        checks["schema"] = new { ok = schemaNames.Any(n => n.EndsWith("spec-tree-git.config.schema.json", StringComparison.Ordinal)) };
+        var schemaOk = schemaNames.Any(n => n.EndsWith("spec-tree-git.config.schema.json", StringComparison.Ordinal));
+        checks["schema"] = new { ok = schemaOk };
 
         var configPathResolved = ConfigLoader.ResolvePath(configPath);
+        bool configOk;
         if (configPathResolved is null)
         {
+            configOk = true;
             checks["config"] = new { ok = true, skipped = true, reason = "no config file found (SPECTREE_GIT_CONFIG unset, none in cwd)" };
         }
         else
         {
             var load = ConfigLoader.Load(configPathResolved);
+            configOk = load.Valid;
             checks["config"] = new { ok = load.Valid, path = configPathResolved, findings = load.Findings };
         }
 
@@ -93,8 +99,8 @@ internal sealed class Program
         checks["spectree"] = new { ok = true, assembly = typeof(SpecTreeGitMcp.SpecTree.SpecTreeService).Assembly.GetName().Name };
         checks["mcp"] = new { ok = true, sdk = typeof(GitReadTools).Assembly.GetName().Version?.ToString() };
 
-        var ok = git.Success && (bool)((dynamic)checks["schema"]).ok && (bool)((dynamic)checks["config"]).ok && auditOk;
-        var payload = JsonSerializer.Serialize(new { status = ok ? "ok" : "fail", checks }, new JsonSerializerOptions { WriteIndented = false });
+        var ok = git.Success && schemaOk && configOk && auditOk;
+        var payload = JsonSerializer.Serialize(new { status = ok ? "ok" : "fail", checks }, JsonOptions);
         Console.Out.Write(payload);
         return ok ? 0 : 1;
     }
