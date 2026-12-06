@@ -4,13 +4,14 @@ using SpecTreeGitMcp.Audit;
 using SpecTreeGitMcp.Domain;
 using SpecTreeGitMcp.Git;
 using SpecTreeGitMcp.Policy;
+using SpecTreeGitMcp.Providers;
 
 namespace SpecTreeGitMcp.Mcp;
 
 /// <summary>
 /// DI wiring for the MCP server: config, git process, policy engine, audit log,
-/// tool services. Deny-by-default: an invalid config yields an empty RepoScope
-/// and a PolicyEngine that denies everything.
+/// git provider (GitHub), tool services. Deny-by-default: an invalid config yields
+/// an empty RepoScope and a PolicyEngine that denies everything.
 /// </summary>
 public static class ServiceRegistration
 {
@@ -32,6 +33,18 @@ public static class ServiceRegistration
         services.AddSingleton<GitOperations>();
         services.AddSingleton(_ => new PolicyEngine(load));
         services.AddSingleton(_ => new AuditLog(config.Audit.Path));
+        services.AddSingleton(_ => new HttpClient());
+        services.AddSingleton<IGitProvider>(sp => new GitHubProvider(
+            sp.GetRequiredService<HttpClient>(),
+            sp.GetRequiredService<GitOperations>(),
+            config.Provider is { Length: > 0 } p && p.ApiBase is { Length: > 0 } ? p.ApiBase : GitHubProvider.DefaultApiBase,
+            config.Provider is { Length: > 0 } p2 && p2.TokenEnvVar is { Length: > 0 } ? p2.TokenEnvVar : GitHubProvider.DefaultTokenEnvVar));
+        services.AddSingleton(sp => new ProviderToolService(
+            sp.GetRequiredService<GitOperations>(),
+            sp.GetRequiredService<IGitProvider>(),
+            sp.GetRequiredService<PolicyEngine>(),
+            sp.GetRequiredService<AuditLog>(),
+            DefaultActor()));
         services.AddSingleton(sp => new GitToolService(
             sp.GetRequiredService<GitOperations>(),
             sp.GetRequiredService<PolicyEngine>(),
@@ -41,6 +54,7 @@ public static class ServiceRegistration
         services.AddSingleton<GitWriteTools>();
         services.AddSingleton(_ => new MetaTools(_.GetRequiredService<GitProcess>(), configPath, config.Audit));
         services.AddSingleton<SpecTreeTools>();
+        services.AddSingleton<ProviderTools>();
         return services;
     }
 
