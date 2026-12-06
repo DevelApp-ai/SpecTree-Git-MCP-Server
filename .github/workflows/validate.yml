@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   build:
@@ -19,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Checkout SpecTreeGenerator (pinned)
         uses: actions/checkout@v5
@@ -49,3 +52,28 @@ jobs:
 
       - name: Verify formatting
         run: dotnet format SpecTreeGitMcp.sln --verify-no-changes
+
+      - name: Boundary gate (audit, policies/gate.rego)
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base="${{ github.event.pull_request.base.sha }}"
+          head="${{ github.event.pull_request.head.sha }}"
+          changed=$(git diff --name-only "$base" "$head")
+          governed=$(printf '%s
+' "$changed" | grep -E '^(src/|docs/adrs/|docs/requirements/|docs/traceability/|policies/|.github/workflows/)' || true)
+          if [ -z "$governed" ]; then
+            echo "no governed paths changed; gate passes"
+            exit 0
+          fi
+          echo "governed files changed:"; printf '%s
+' "$governed"
+          body=$(gh pr view "${{ github.event.pull_request.number }}" --json body --jq .body)
+          if ! printf '%s
+' "$body" | grep -qE 'ADR-[0-9]{4}'; then
+            echo "::error ::governed paths changed but the PR body cites no ADR-#### (see policies/gate.rego)"
+            exit 1
+          fi
+          echo "PR body cites an ADR; gate passes"

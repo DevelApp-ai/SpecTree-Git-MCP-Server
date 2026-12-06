@@ -4,6 +4,8 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>spectree-git-mcp</AssemblyName>
     <RootNamespace>SpecTreeGitMcp.Cli</RootNamespace>
+    <!-- Single-file publish (publish.yml). We never use Assembly.Location; AppContext.BaseDirectory only. -->
+    <NoWarn>$(NoWarn);IL3000</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
