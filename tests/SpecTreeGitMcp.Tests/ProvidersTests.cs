@@ -3,6 +3,7 @@ using System.Net;
 using SpecTreeGitMcp.Audit;
 using SpecTreeGitMcp.Domain;
 using SpecTreeGitMcp.Git;
+using SpecTreeGitMcp.Mcp;
 using SpecTreeGitMcp.Policy;
 using SpecTreeGitMcp.Providers;
 
