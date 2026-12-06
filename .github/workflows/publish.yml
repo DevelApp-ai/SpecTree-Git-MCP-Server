@@ -1,0 +1,46 @@
+name: publish
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    strategy:
+      matrix:
+        include:
+          - rid: linux-x64
+            os: ubuntu-latest
+          - rid: windows-x64
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Checkout SpecTreeGenerator (pinned)
+        uses: actions/checkout@v5
+        with:
+          repository: DevelApp-ai/SpecTreeGenerator
+          ref: 80d12d485df47be55329ebd973e473435f0ecaa7
+          path: external/SpecTreeGenerator
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish single-file
+        shell: bash
+        run: dotnet publish src/SpecTreeGitMcp.Cli/SpecTreeGitMcp.Cli.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/${{ matrix.rid }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: spectree-git-mcp-${{ matrix.rid }}
+          path: artifacts/${{ matrix.rid }}/*
