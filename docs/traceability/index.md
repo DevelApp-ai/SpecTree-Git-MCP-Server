@@ -26,7 +26,7 @@ boundary gate (policies/gate.rego) requires ADR citations for governed paths.
 | GIT-S-005 | ADR-0004 | Audit/AuditLog.cs MaxBytes (planned) | - |
 | GIT-S-006 | ADR-0002 | Mcp result contract (JSON in content[0].text) | McpToolsTests |
 | GIT-C-001 | ADR-0008 | src/SpecTreeGitMcp.Providers (IGitProvider, GitHubProvider), Mcp/ProviderToolService.cs | ProvidersTests |
-| GIT-C-002 | ADR-0008 | Mcp/ProviderTools.cs (github_pr_create/list/checks, approval gate) | ProvidersTests |
+| GIT-C-002 | ADR-0008, ADR-0009 | Mcp/OnboardPrTools.cs (spectree_onboard_pr), Mcp/ProviderTools.cs (github_pr_create/list/checks) | ProvidersTests, OnboardPrTests |
 | GIT-C-003 | ADR-0008 | later (credential passthrough rules) | - |
 | GIT-W-001 | ADR-0006 | non-goal v1 | - |
 | GIT-W-002 | ADR-0006 | non-goal v1 | - |
