@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SpecTreeGitMcp.Domain\SpecTreeGitMcp.Domain.csproj" />
+    <ProjectReference Include="..\..\external\SpecTreeGenerator\src\Cli\SpecTreeGenerator.Cli.csproj" />
+    <ProjectReference Include="..\..\external\SpecTreeGenerator\src\Pipeline\SpecTreeGenerator.Pipeline.csproj" />
   </ItemGroup>
 
 </Project>
