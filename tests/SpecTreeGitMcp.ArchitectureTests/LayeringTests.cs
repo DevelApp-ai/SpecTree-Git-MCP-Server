@@ -19,6 +19,18 @@ public sealed class LayeringTests
     }
 
     [Fact]
+    public void Git_should_not_depend_on_mcp()
+    {
+        var result = Types
+            .InAssembly(typeof(SpecTreeGitMcp.Git.GitOperations).Assembly)
+            .ShouldNot()
+            .HaveDependencyOn("SpecTreeGitMcp.Mcp")
+            .GetResult();
+
+        Assert.True(result.IsSuccessful);
+    }
+
+    [Fact]
     public void Policy_should_not_depend_on_mcp()
     {
         var result = Types
