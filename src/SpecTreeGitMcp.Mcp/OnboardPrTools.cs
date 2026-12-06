@@ -42,7 +42,7 @@ public sealed class OnboardPrTools
                 outputFileCount = o.OutputFileCount,
                 converged = o.Converged,
                 steps = o.Steps.Select(s => new { command = s.Command, allowed = s.Allowed, decision = s.Decision, dryRun = s.DryRun, argv = s.Argv, success = s.Success, error = s.Error }),
-                pr = o.Pr is null ? null : new { allowed = o.Pr.Allowed, decision = o.Pr.Decision, dryRun = o.Pr.DryRun, request = o.Pr.Request, number = o.Pr.Pr is null ? null : o.Pr.Pr.Number, state = o.Pr.Pr is null ? null : o.Pr.Pr.State, url = o.Pr.Pr is null ? null : o.Pr.Pr.Url, adrFindings = o.Pr.AdrFindings }
+                pr = o.Pr is null ? null : new { allowed = o.Pr.Allowed, decision = o.Pr.Decision, dryRun = o.Pr.DryRun, request = o.Pr.Request, number = o.Pr.Pr is null ? (int?)null : o.Pr.Pr.Number, state = o.Pr.Pr is null ? null : o.Pr.Pr.State, url = o.Pr.Pr is null ? null : o.Pr.Pr.Url, adrFindings = o.Pr.AdrFindings }
             },
             JsonOptions);
     }

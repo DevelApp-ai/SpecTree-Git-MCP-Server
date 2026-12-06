@@ -106,7 +106,7 @@ public sealed class OnboardPrService
         return Finish(repo, branch, title, dryRun, onboard, steps, pr);
     }
 
-    private OnboardPrOutcome Finish(string repo, string branch, string title, bool dryRun, SpecTreeOnboardResult onboard, List<OnboardPrStep> steps, PrOutcome? pr) =>
+    private static OnboardPrOutcome Finish(string repo, string branch, string title, bool dryRun, SpecTreeOnboardResult onboard, List<OnboardPrStep> steps, PrOutcome? pr) =>
         new(pr is { Allowed: true }, repo, branch, title, dryRun, onboard.OutputFileCount, onboard.Converged, steps, pr);
 
     private static bool Advance(CommandOutcome o) =>
