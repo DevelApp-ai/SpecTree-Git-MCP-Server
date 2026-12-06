@@ -72,13 +72,13 @@ public static class SpecTreeService
     private static (int NodeCount, int MaxDepth) Measure(IReadOnlyList<SpecTreeNodeDto> nodes, int depth)
     {
         var count = 0;
-        var max = depth;
+        var max = 0;
         foreach (var node in nodes)
         {
             count++;
             var child = Measure(node.Children, depth + 1);
             count += child.NodeCount;
-            max = Math.Max(max, child.MaxDepth);
+            max = Math.Max(max, Math.Max(depth, child.MaxDepth));
         }
 
         return (count, max);
