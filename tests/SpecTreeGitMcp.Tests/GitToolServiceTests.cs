@@ -95,7 +95,7 @@ public sealed class GitToolServiceTests
             Assert.True(commit.Result!.Success, commit.Result.StdErr);
 
             var lines = ReadAuditLines(auditPath);
-            Assert.Equal(2, lines.Length);
+            Assert.Equal(2, lines.Count);
             Assert.Contains("\"command\":\"commit\"", lines[1]);
         }
         finally
