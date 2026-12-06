@@ -31,7 +31,7 @@ public sealed class RepoScopeTests
     {
         var root = Path.GetFullPath(TempRoot());
         var scope = new RepoScope(new[] { new RepoRoot(root, null) });
-        Assert.True(scope.IsInsideRoot(root, Path.Combine(root, "src", "a.cs"), out _));
-        Assert.False(scope.IsInsideRoot(root, Path.Combine(root, "..", "outside.cs"), out _));
+        Assert.True(RepoScope.IsInsideRoot(root, Path.Combine(root, "src", "a.cs"), out _));
+        Assert.False(RepoScope.IsInsideRoot(root, Path.Combine(root, "..", "outside.cs"), out _));
     }
 }

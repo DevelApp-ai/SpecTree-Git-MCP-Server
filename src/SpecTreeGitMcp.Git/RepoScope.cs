@@ -40,7 +40,7 @@ public sealed class RepoScope
         return null;
     }
 
-    public bool IsInsideRoot(string root, string path, out string canonicalPath)
+    public static bool IsInsideRoot(string root, string path, out string canonicalPath)
     {
         var rootWithSeparator = root.EndsWith(Path.DirectorySeparatorChar) ? root : root + Path.DirectorySeparatorChar;
         canonicalPath = Canonicalize(path);
@@ -48,7 +48,7 @@ public sealed class RepoScope
             || string.Equals(canonicalPath, root, PathComparison);
     }
 
-    public string EnsureInsideRoot(string root, string path)
+    public static string EnsureInsideRoot(string root, string path)
     {
         if (!IsInsideRoot(root, path, out var canonicalPath))
         {

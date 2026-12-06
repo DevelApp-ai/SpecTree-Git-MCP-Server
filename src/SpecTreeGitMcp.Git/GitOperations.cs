@@ -4,6 +4,12 @@ namespace SpecTreeGitMcp.Git;
 
 public sealed class GitOperations
 {
+    private static readonly string[] StatusPorcelainArgs = ["status", "--porcelain"];
+    private static readonly string[] StatusArgs = ["status"];
+    private static readonly string[] BranchAllArgs = ["branch", "--all"];
+    private static readonly string[] BranchArgs = ["branch"];
+    private static readonly string[] RemoteArgs = ["remote"];
+
     private readonly GitProcess _process;
     private readonly RepoScope _scope;
 
@@ -17,8 +23,7 @@ public sealed class GitOperations
 
     public Task<GitResult> StatusAsync(string repo, bool porcelain, CancellationToken cancellationToken = default)
     {
-        var args = porcelain ? new[] { "status", "--porcelain" } : new[] { "status" };
-        return RunCheckedAsync(repo, args, cancellationToken);
+        return RunCheckedAsync(repo, porcelain ? StatusPorcelainArgs : StatusArgs, cancellationToken);
     }
 
     public Task<GitResult> DiffAsync(string repo, string? path, bool staged, string? reference, CancellationToken cancellationToken = default)
@@ -38,7 +43,7 @@ public sealed class GitOperations
         if (path is not null)
         {
             args.Add("--");
-            args.Add(_scope.EnsureInsideRoot(root, path));
+            args.Add(RepoScope.EnsureInsideRoot(root, path));
         }
 
         return _process.RunAsync(root, args, cancellationToken);
@@ -63,20 +68,17 @@ public sealed class GitOperations
         if (path is not null)
         {
             args.Add("--");
-            args.Add(_scope.EnsureInsideRoot(root, path));
+            args.Add(RepoScope.EnsureInsideRoot(root, path));
         }
 
         return _process.RunAsync(root, args, cancellationToken);
     }
 
-    public Task<GitResult> BranchListAsync(string repo, bool all, CancellationToken cancellationToken = default)
-    {
-        var args = all ? new[] { "branch", "--all" } : new[] { "branch" };
-        return RunCheckedAsync(repo, args, cancellationToken);
-    }
+    public Task<GitResult> BranchListAsync(string repo, bool all, CancellationToken cancellationToken = default) =>
+        RunCheckedAsync(repo, all ? BranchAllArgs : BranchArgs, cancellationToken);
 
     public Task<GitResult> RemoteListAsync(string repo, CancellationToken cancellationToken = default) =>
-        RunCheckedAsync(repo, new[] { "remote" }, cancellationToken);
+        RunCheckedAsync(repo, RemoteArgs, cancellationToken);
 
     private Task<GitResult> RunCheckedAsync(string repo, IReadOnlyList<string> args, CancellationToken cancellationToken) =>
         _process.RunAsync(ResolveOrThrow(repo), args, cancellationToken);

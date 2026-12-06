@@ -90,7 +90,7 @@ public sealed class GitProcess
         var buffer = new char[4096];
         while (builder.Length < _maxOutputBytes)
         {
-            var count = await reader.ReadAsync(buffer, 0, Math.Min(buffer.Length, _maxOutputBytes - builder.Length), cancellationToken).ConfigureAwait(false);
+            var count = await reader.ReadAsync(buffer.AsMemory(0, Math.Min(buffer.Length, _maxOutputBytes - builder.Length)), cancellationToken).ConfigureAwait(false);
             if (count == 0)
             {
                 break;
@@ -102,5 +102,5 @@ public sealed class GitProcess
         return builder.ToString();
     }
 
-    private long ElapsedMs(long start) => Stopwatch.GetElapsedTime(start).Milliseconds;
+    private static long ElapsedMs(long start) => Stopwatch.GetElapsedTime(start).Milliseconds;
 }
