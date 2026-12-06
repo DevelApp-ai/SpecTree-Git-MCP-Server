@@ -1,0 +1,38 @@
+name: validate
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore SpecTreeGitMcp.sln
+
+      - name: Build (warnings as errors)
+        run: dotnet build SpecTreeGitMcp.sln -c Release --no-restore /warnaserror
+
+      - name: Test
+        run: dotnet test SpecTreeGitMcp.sln -c Release --no-build
+
+      - name: Verify formatting
+        run: dotnet format SpecTreeGitMcp.sln --verify-no-changes
