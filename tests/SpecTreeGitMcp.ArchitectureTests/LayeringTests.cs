@@ -11,7 +11,8 @@ public sealed class LayeringTests
         var result = Types
             .InAssembly(typeof(SpecTreeGitMcp.Domain.DomainMarker).Assembly)
             .ShouldNot()
-            .HaveDependencyOn("SpecTreeGitMcp.Mcp");
+            .HaveDependencyOn("SpecTreeGitMcp.Mcp")
+            .GetResult();
 
         Assert.True(result.IsSuccessful, result.FailureMessage);
     }
