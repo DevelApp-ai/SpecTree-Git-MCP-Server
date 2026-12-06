@@ -20,6 +20,7 @@ public sealed class OnboardPrTests
     private static readonly string[] ConfigEmailArgs = ["config", "user.email", "test@example.com"];
     private static readonly string[] ConfigNameArgs = ["config", "user.name", "Test"];
     private static readonly string[] RemoteAddArgs = ["remote", "add", "origin", "https://github.com/acme/widgets.git"];
+    private static readonly string[] ExpectedCommands = ["checkout", "add", "commit", "push", "pr_create"];
 
     private sealed class FakeHandler : HttpMessageHandler
     {
@@ -108,7 +109,7 @@ public sealed class OnboardPrTests
             Assert.Equal("chore: onboard SpecTree (#22)", outcome.Title);
             Assert.Equal(5, outcome.Steps.Count);
             Assert.All(outcome.Steps, s => Assert.True(s.Allowed));
-            Assert.Equal(new[] { "checkout", "add", "commit", "push", "pr_create" }, outcome.Steps.Select(s => s.Command).ToArray());
+            Assert.Equal(ExpectedCommands, outcome.Steps.Select(s => s.Command).ToArray());
             Assert.NotNull(outcome.Pr);
             Assert.True(outcome.Pr!.Allowed);
             Assert.Equal("dry-run", outcome.Pr.Pr!.State);
