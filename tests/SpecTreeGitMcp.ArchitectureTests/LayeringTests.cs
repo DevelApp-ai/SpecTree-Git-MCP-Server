@@ -14,6 +14,6 @@ public sealed class LayeringTests
             .HaveDependencyOn("SpecTreeGitMcp.Mcp")
             .GetResult();
 
-        Assert.True(result.IsSuccessful, result.FailureMessage);
+        Assert.True(result.IsSuccessful);
     }
 }
