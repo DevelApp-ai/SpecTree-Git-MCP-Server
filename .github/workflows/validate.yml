@@ -38,7 +38,7 @@ jobs:
       - name: Annotate test failures
         if: failure()
         shell: bash
-        run: grep -E "Failed [A-Za-z]" test-output.log | sed "s/^/::error ::/" || true
+        run: grep -E "Failed [A-Za-z]|Error Message:|Expected:|Actual:|Exception" test-output.log | sed "s/^/::error ::/" | head -80 || true
 
       - name: Verify formatting
         run: dotnet format SpecTreeGitMcp.sln --verify-no-changes
