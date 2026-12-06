@@ -37,8 +37,8 @@ public static class ServiceRegistration
         services.AddSingleton<IGitProvider>(sp => new GitHubProvider(
             sp.GetRequiredService<HttpClient>(),
             sp.GetRequiredService<GitOperations>(),
-            config.Provider is { Length: > 0 } p && p.ApiBase is { Length: > 0 } ? p.ApiBase : GitHubProvider.DefaultApiBase,
-            config.Provider is { Length: > 0 } p2 && p2.TokenEnvVar is { Length: > 0 } ? p2.TokenEnvVar : GitHubProvider.DefaultTokenEnvVar));
+            string.IsNullOrWhiteSpace(config.Provider.ApiBase) ? GitHubProvider.DefaultApiBase : config.Provider.ApiBase,
+            string.IsNullOrWhiteSpace(config.Provider.TokenEnvVar) ? GitHubProvider.DefaultTokenEnvVar : config.Provider.TokenEnvVar));
         services.AddSingleton(sp => new ProviderToolService(
             sp.GetRequiredService<GitOperations>(),
             sp.GetRequiredService<IGitProvider>(),
