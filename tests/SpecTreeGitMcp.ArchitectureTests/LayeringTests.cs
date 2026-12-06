@@ -1,4 +1,4 @@
-using NetArchTest.Roslyn;
+using NetArchTest.Rules;
 using Xunit;
 
 namespace SpecTreeGitMcp.ArchitectureTests;
