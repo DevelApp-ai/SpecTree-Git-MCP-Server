@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://develapp.ai/schemas/spec-tree-git.config.schema.json",
+  "title": "SpecTree-Git-MCP-Server configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "repoRoots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "alias": { "type": ["string", "null"] }
+        },
+        "required": ["path"]
+      }
+    },
+    "actors": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "allowedCommands": { "type": "array", "items": { "type": "string" } },
+          "protectedBranches": { "type": "array", "items": { "type": "string" } },
+          "denyPushToProtected": { "type": "boolean" },
+          "commitMessagePattern": { "type": ["string", "null"] },
+          "requireAdrCitationInPrBody": { "type": "boolean" }
+        },
+        "required": ["allowedCommands"]
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "maxBytes": { "type": "integer", "minimum": 1024 }
+      },
+      "required": ["path", "maxBytes"]
+    },
+    "git": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exe": { "type": "string", "minLength": 1 },
+        "timeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 600 },
+        "maxOutputBytes": { "type": "integer", "minimum": 1024 }
+      },
+      "required": ["exe", "timeoutSeconds", "maxOutputBytes"]
+    }
+  },
+  "required": ["repoRoots", "actors", "audit", "git"]
+}

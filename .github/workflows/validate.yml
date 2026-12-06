@@ -32,7 +32,13 @@ jobs:
         run: dotnet build SpecTreeGitMcp.sln -c Release --no-restore /warnaserror
 
       - name: Test
-        run: dotnet test SpecTreeGitMcp.sln -c Release --no-build
+        shell: bash
+        run: dotnet test SpecTreeGitMcp.sln -c Release --no-build --logger "console;verbosity=detailed" 2>&1 | tee test-output.log
+
+      - name: Annotate test failures
+        if: failure()
+        shell: bash
+        run: grep -E "Failed [A-Za-z]|Error Message:|Expected:|Actual:|Exception" test-output.log | sed "s/^/::error ::/" | head -80 || true
 
       - name: Verify formatting
         run: dotnet format SpecTreeGitMcp.sln --verify-no-changes

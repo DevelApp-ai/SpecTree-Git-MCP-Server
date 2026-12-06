@@ -1,0 +1,22 @@
+{
+  "$schema": "./spec-tree-git.config.schema.json",
+  "repoRoots": [],
+  "actors": {
+    "agent": {
+      "allowedCommands": ["status", "diff", "log", "show", "branch_list", "remote_list"],
+      "protectedBranches": ["main", "master"],
+      "denyPushToProtected": true,
+      "commitMessagePattern": "^.+ \\(#\\d+\\)$",
+      "requireAdrCitationInPrBody": true
+    },
+    "human": {
+      "allowedCommands": ["*"],
+      "protectedBranches": ["main", "master"],
+      "denyPushToProtected": false,
+      "commitMessagePattern": null,
+      "requireAdrCitationInPrBody": false
+    }
+  },
+  "audit": { "path": "audit.jsonl", "maxBytes": 10485760 },
+  "git": { "exe": "git", "timeoutSeconds": 30, "maxOutputBytes": 1048576 }
+}
