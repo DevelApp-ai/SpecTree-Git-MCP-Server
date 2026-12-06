@@ -10,7 +10,8 @@ public sealed class PolicyEngine
     {
         "status", "diff", "log", "show", "branch_list", "remote_list",
         "add", "commit", "checkout", "branch_create", "branch_delete",
-        "push", "pull", "merge", "stash"
+        "push", "pull", "merge", "stash",
+        "pr_create", "pr_list", "pr_checks"
     };
 
     private readonly ConfigLoadResult _load;
@@ -59,6 +60,29 @@ public sealed class PolicyEngine
             && !Regex.IsMatch(message, pattern))
         {
             return Deny("commit-message-pattern", "commit message does not match the required 'Title (#N)' convention");
+        }
+
+        if (command == "pr_create")
+        {
+            if (args.TryGetValue("branch", out var headValue) && headValue is string head
+                && actorConfig.ProtectedBranches.Contains(head, StringComparer.Ordinal))
+            {
+                return Deny("protected-branch", $"PR head '{head}' is a protected branch; open PRs from a feature branch");
+            }
+
+            if (actorConfig.CommitMessagePattern is { } prPattern
+                && args.TryGetValue("title", out var titleValue) && titleValue is string prTitle
+                && !Regex.IsMatch(prTitle, prPattern))
+            {
+                return Deny("pr-title-pattern", "PR title does not match the required 'Title (#N)' convention");
+            }
+
+            if (actorConfig.RequireAdrCitationInPrBody
+                && args.TryGetValue("body", out var bodyValue) && bodyValue is string prBody
+                && AdrGate.FindCitations(prBody).Count == 0)
+            {
+                return Deny("adr-citation-required", "PR body must cite a governing ADR-#### (gate.rego semantics)");
+            }
         }
 
         return new PolicyDecision(true, "allowed", "allow");

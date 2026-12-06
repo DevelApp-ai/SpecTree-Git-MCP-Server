@@ -9,6 +9,8 @@ public sealed class ServerConfig
     public AuditConfig Audit { get; set; } = new();
 
     public GitConfig Git { get; set; } = new();
+
+    public ProviderConfig Provider { get; set; } = new();
 }
 
 public sealed class RepoRootConfig
@@ -45,4 +47,12 @@ public sealed class GitConfig
     public int TimeoutSeconds { get; set; } = 30;
 
     public int MaxOutputBytes { get; set; } = 1024 * 1024;
+}
+public sealed class ProviderConfig
+{
+    public string Kind { get; set; } = "github";
+
+    public string ApiBase { get; set; } = "https://api.github.com";
+
+    public string TokenEnvVar { get; set; } = "GITHUB_TOKEN";
 }

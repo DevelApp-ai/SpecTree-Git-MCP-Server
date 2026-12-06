@@ -42,6 +42,16 @@
       },
       "required": ["path", "maxBytes"]
     },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "type": "string", "enum": ["github"] },
+        "apiBase": { "type": "string", "minLength": 1 },
+        "tokenEnvVar": { "type": "string", "minLength": 1 }
+      },
+      "required": ["kind"]
+    },
     "git": {
       "type": "object",
       "additionalProperties": false,
