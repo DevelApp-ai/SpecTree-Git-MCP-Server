@@ -8,17 +8,24 @@ namespace SpecTreeGitMcp.Tests;
 
 public sealed class GitOperationsTests
 {
+    private static readonly string[] InitArgs = ["init"];
+    private static readonly string[] ConfigEmailArgs = ["config", "user.email", "test@example.com"];
+    private static readonly string[] ConfigNameArgs = ["config", "user.name", "Test"];
+    private static readonly string[] AddArgs = ["add", "a.txt"];
+    private static readonly string[] CommitArgs = ["commit", "-m", "Init (#1)"];
+    private static readonly string[] BranchFeatureArgs = ["branch", "feature/x"];
+
     private static async Task<(string Root, GitOperations Ops, GitProcess Proc)> CreateRepoAsync()
     {
         var root = Path.Combine(Path.GetTempPath(), $"sgt-repo-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
         var proc = new GitProcess("git", 30, 1024 * 1024);
-        await proc.RunAsync(root, new[] { "init" });
-        await proc.RunAsync(root, new[] { "config", "user.email", "test@example.com" });
-        await proc.RunAsync(root, new[] { "config", "user.name", "Test" });
+        await proc.RunAsync(root, InitArgs);
+        await proc.RunAsync(root, ConfigEmailArgs);
+        await proc.RunAsync(root, ConfigNameArgs);
         await File.WriteAllTextAsync(Path.Combine(root, "a.txt"), "hello");
-        await proc.RunAsync(root, new[] { "add", "a.txt" });
-        var commit = await proc.RunAsync(root, new[] { "commit", "-m", "Init (#1)" });
+        await proc.RunAsync(root, AddArgs);
+        var commit = await proc.RunAsync(root, CommitArgs);
         Assert.True(commit.Success, commit.StdErr);
         var ops = new GitOperations(proc, new RepoScope(new[] { new RepoRoot(root, "testrepo") }));
         return (root, ops, proc);
@@ -62,7 +69,7 @@ public sealed class GitOperationsTests
         var (root, ops, proc) = await CreateRepoAsync();
         try
         {
-            var created = await proc.RunAsync(root, new[] { "branch", "feature/x" });
+            var created = await proc.RunAsync(root, BranchFeatureArgs);
             Assert.True(created.Success, created.StdErr);
             var result = await ops.BranchListAsync("testrepo", all: true);
             Assert.True(result.Success, result.StdErr);
