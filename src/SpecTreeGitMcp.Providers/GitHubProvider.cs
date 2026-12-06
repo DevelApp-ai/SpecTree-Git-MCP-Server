@@ -19,6 +19,7 @@ public sealed class GitHubProvider : IGitProvider
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
+    private static readonly string[] RemoteGetUrlArgs = ["remote", "get-url", "origin"];
     private static readonly Regex HttpsRemote = new(@"^https://github\.com/([^/]+)/([^/]+?)(?:\.git)?/?$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex SshRemote = new(@"^git@github\.com:([^/]+)/([^/]+?)(?:\.git)?$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
@@ -72,7 +73,7 @@ public sealed class GitHubProvider : IGitProvider
         ArgumentException.ThrowIfNullOrWhiteSpace(baseBranch);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         var (owner, repoName) = await ResolveOwnerRepoAsync(repo, cancellationToken).ConfigureAwait(false);
-        var payload = new { title, head = headBranch, base = baseBranch, body = body ?? string.Empty, draft = false };
+        var payload = new { title, head = headBranch, @base = baseBranch, body = body ?? string.Empty, draft = false };
         if (dryRun)
         {
             return new PrInfo(0, title, "dry-run", $"{_apiBase}/repos/{owner}/{repoName}/pulls (POST, head={headBranch}, base={baseBranch})", headBranch, baseBranch);
@@ -130,10 +131,7 @@ public sealed class GitHubProvider : IGitProvider
     public async Task<IReadOnlyList<CheckInfo>> GetPullRequestChecksAsync(string repo, int prNumber, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(repo);
-        if (prNumber <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(prNumber));
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(prNumber);
 
         var (owner, repoName) = await ResolveOwnerRepoAsync(repo, cancellationToken).ConfigureAwait(false);
         using var request = NewRequest(HttpMethod.Get, $"/repos/{owner}/{repoName}/pulls/{prNumber}/check-runs?per_page=30");
@@ -161,7 +159,7 @@ public sealed class GitHubProvider : IGitProvider
 
     private async Task<(string Owner, string Repo)> ResolveOwnerRepoAsync(string repo, CancellationToken cancellationToken)
     {
-        var remote = await _git.RunRawAsync(repo, new[] { "remote", "get-url", "origin" }, cancellationToken).ConfigureAwait(false);
+        var remote = await _git.RunRawAsync(repo, RemoteGetUrlArgs, cancellationToken).ConfigureAwait(false);
         if (!remote.Success || string.IsNullOrWhiteSpace(remote.StdOut))
         {
             throw new InvalidOperationException($"repo '{repo}' has no origin remote with a URL");
