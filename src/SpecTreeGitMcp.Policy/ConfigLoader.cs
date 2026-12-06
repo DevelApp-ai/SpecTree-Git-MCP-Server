@@ -2,8 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-using JsonSchema.Net;
-using JsonSchema.Net.Evaluation;
+using Json.Schema;
 
 namespace SpecTreeGitMcp.Policy;
 
@@ -54,34 +53,63 @@ public static class ConfigLoader
             return DenyAll(findings);
         }
 
+        JsonNode? node;
         try
         {
-            var node = JsonNode.Parse(File.ReadAllText(path));
-            if (node is null)
-            {
-                findings.Add("config is empty");
-                return DenyAll(findings);
-            }
-
-            var schema = LoadSchema();
-            var results = schema.Evaluate(node, new EvaluationOptions { OutputFormat = OutputFormat.List });
-            CollectErrors(results, findings);
-
-            var config = node.Deserialize<ServerConfig>(SerializerOptions);
-            if (config is null)
-            {
-                findings.Add("config could not be deserialized");
-                return DenyAll(findings);
-            }
-
-            findings.AddRange(SemanticValidate(config));
-            return findings.Count > 0 ? DenyAll(findings) : new ConfigLoadResult(config, true, findings);
+            node = JsonNode.Parse(File.ReadAllText(path));
         }
-        catch (Exception ex) when (ex is JsonException or IOException or ArgumentException)
+        catch (Exception ex) when (ex is JsonException or IOException)
         {
             findings.Add($"config load failed: {ex.Message}");
             return DenyAll(findings);
         }
+
+        if (node is null)
+        {
+            findings.Add("config is empty");
+            return DenyAll(findings);
+        }
+
+        EvaluationResults schemaResults;
+        try
+        {
+            schemaResults = LoadSchema().Evaluate(
+                JsonSerializer.SerializeToElement(node),
+                new EvaluationOptions { OutputFormat = OutputFormat.List });
+        }
+        catch (JsonException ex)
+        {
+            findings.Add($"config failed schema evaluation: {ex.Message}");
+            return DenyAll(findings);
+        }
+
+        if (!schemaResults.IsValid)
+        {
+            foreach (var detail in (schemaResults.Details ?? []).Where(d => d.Errors is { Count: > 0 }))
+            {
+                foreach (var error in detail.Errors!)
+                {
+                    findings.Add($"{detail.InstanceLocation}: {error.Value}");
+                }
+            }
+
+            if (findings.Count == 0)
+            {
+                findings.Add("config failed schema validation");
+            }
+
+            return DenyAll(findings);
+        }
+
+        var config = node.Deserialize<ServerConfig>(SerializerOptions);
+        if (config is null)
+        {
+            findings.Add("config could not be deserialized");
+            return DenyAll(findings);
+        }
+
+        findings.AddRange(SemanticValidate(config));
+        return findings.Count > 0 ? DenyAll(findings) : new ConfigLoadResult(config, true, findings);
     }
 
     public static ConfigLoadResult DenyAll(IReadOnlyList<string> findings) =>
@@ -89,27 +117,10 @@ public static class ConfigLoader
 
     private static JsonSchema LoadSchema()
     {
-        var assembly = typeof(ConfigLoader).Assembly;
-        using var stream = assembly.GetManifestResourceStream(EmbeddedSchemaName)
-            ?? throw new InvalidOperationException("embedded config schema is missing");
+        using var stream = typeof(ConfigLoader).Assembly.GetManifestResourceStream(EmbeddedSchemaName)
+            ?? throw new InvalidOperationException($"embedded schema resource '{EmbeddedSchemaName}' not found");
         using var reader = new StreamReader(stream);
         return JsonSchema.FromText(reader.ReadToEnd());
-    }
-
-    private static void CollectErrors(EvaluationResult result, List<string> findings)
-    {
-        if (!result.IsValid && result.Errors is { Count: > 0 } errors)
-        {
-            foreach (var pair in errors)
-            {
-                findings.Add($"{result.InstanceLocation}: {pair.Key}: {pair.Value}");
-            }
-        }
-
-        foreach (var detail in result.Details)
-        {
-            CollectErrors(detail, findings);
-        }
     }
 
     private static IEnumerable<string> SemanticValidate(ServerConfig config)
