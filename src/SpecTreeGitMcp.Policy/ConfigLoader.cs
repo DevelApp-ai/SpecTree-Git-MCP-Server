@@ -123,7 +123,7 @@ public static class ConfigLoader
         return JsonSchema.FromText(reader.ReadToEnd());
     }
 
-    private static IEnumerable<string> SemanticValidate(ServerConfig config)
+    private static List<string> SemanticValidate(ServerConfig config)
     {
         var findings = new List<string>();
         foreach (var root in config.RepoRoots)
