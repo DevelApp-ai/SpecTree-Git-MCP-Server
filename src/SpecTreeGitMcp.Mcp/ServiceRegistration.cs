@@ -55,6 +55,8 @@ public static class ServiceRegistration
         services.AddSingleton(_ => new MetaTools(_.GetRequiredService<GitProcess>(), configPath, config.Audit));
         services.AddSingleton<SpecTreeTools>();
         services.AddSingleton<ProviderTools>();
+        services.AddSingleton<OnboardPrService>();
+        services.AddSingleton<OnboardPrTools>();
         return services;
     }
 

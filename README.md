@@ -5,7 +5,7 @@ fully audited Git access to configured local worktrees, plus SpecTree
 onboarding/guardrail tools backed by DevelApp-ai/SpecTreeGenerator.
 
 Design: docs/SPEC_TREE_GIT_MCP_SERVER_TECHNICAL_DESIGN.md (TDS v1.0).
-Decisions: docs/adrs/ADR-0001..0008. Requirements: docs/requirements/moscow.md.
+Decisions: docs/adrs/ADR-0001..0009. Requirements: docs/requirements/moscow.md.
 Traceability: docs/traceability/index.md.
 
 ## Build and test
@@ -28,7 +28,7 @@ Config resolution order: explicit path, then SPECTREE_GIT_CONFIG, then
 src/SpecTreeGitMcp.Policy/spec-tree-git.config.schema.json. Invalid or missing
 config denies everything (ADR-0004).
 
-## Tools (20)
+## Tools (21)
 
 Read-only: git_status, git_log, git_diff, git_show, git_branch_list, git_remote_list.
 Policy-gated writes (dryRun supported, audited): git_add, git_commit,
@@ -38,6 +38,7 @@ SpecTree: spectree_onboard (default target <repo>/.spectree), spectree_check,
 spectree_status.
 Meta: server_doctor, policy_validate, audit_tail.
 Provider (approval gate, audited): github_pr_create (policy-gated: Title (#N) title, ADR-#### citation in body, no protected head), github_pr_list, github_pr_checks.
+Orchestration: spectree_onboard_pr (onboard delivered as a human-approved PR: branch, commit, push, PR).
 
 All tool results are JSON in content[0].text; logs go to stderr only.
 
