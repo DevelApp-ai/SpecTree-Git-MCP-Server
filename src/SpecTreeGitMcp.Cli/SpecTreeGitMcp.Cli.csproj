@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>spectree-git-mcp</AssemblyName>
+    <RootNamespace>SpecTreeGitMcp.Cli</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SpecTreeGitMcp.Mcp\SpecTreeGitMcp.Mcp.csproj" />
+    <ProjectReference Include="..\SpecTreeGitMcp.Policy\SpecTreeGitMcp.Policy.csproj" />
+    <ProjectReference Include="..\SpecTreeGitMcp.Audit\SpecTreeGitMcp.Audit.csproj" />
+  </ItemGroup>
+
+</Project>
