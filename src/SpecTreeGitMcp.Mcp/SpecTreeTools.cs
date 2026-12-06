@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 
 using ModelContextProtocol.Server;
@@ -14,6 +15,7 @@ namespace SpecTreeGitMcp.Mcp;
 /// default; check/status are read-only guardrail runs. Results are JSON.
 /// </summary>
 [McpServerToolType]
+[SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "MCP SDK invokes tool methods on a DI-created instance")]
 public sealed class SpecTreeTools
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
