@@ -20,6 +20,10 @@ public static class ConfigLoader
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
+    // JsonSchema.FromText registers the schema by $id in a static registry, so it
+    // must be parsed exactly once per process (same pattern as Robot-MCP-Service).
+    private static readonly Lazy<JsonSchema> Schema = new(LoadSchema, LazyThreadSafetyMode.PublicationOnly);
+
     public static string? ResolvePath(string? explicitPath)
     {
         if (!string.IsNullOrWhiteSpace(explicitPath))
@@ -73,7 +77,7 @@ public static class ConfigLoader
         EvaluationResults schemaResults;
         try
         {
-            schemaResults = LoadSchema().Evaluate(
+            schemaResults = Schema.Value.Evaluate(
                 JsonSerializer.SerializeToElement(node),
                 new EvaluationOptions { OutputFormat = OutputFormat.List });
         }
