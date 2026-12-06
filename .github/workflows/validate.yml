@@ -62,17 +62,14 @@ jobs:
           base="${{ github.event.pull_request.base.sha }}"
           head="${{ github.event.pull_request.head.sha }}"
           changed=$(git diff --name-only "$base" "$head")
-          governed=$(printf '%s
-' "$changed" | grep -E '^(src/|docs/adrs/|docs/requirements/|docs/traceability/|policies/|.github/workflows/)' || true)
+          governed=$(printf '%s\n' "$changed" | grep -E '^(src/|docs/adrs/|docs/requirements/|docs/traceability/|policies/|.github/workflows/)' || true)
           if [ -z "$governed" ]; then
             echo "no governed paths changed; gate passes"
             exit 0
           fi
-          echo "governed files changed:"; printf '%s
-' "$governed"
+          echo "governed files changed:"; printf '%s\n' "$governed"
           body=$(gh pr view "${{ github.event.pull_request.number }}" --json body --jq .body)
-          if ! printf '%s
-' "$body" | grep -qE 'ADR-[0-9]{4}'; then
+          if ! printf '%s\n' "$body" | grep -qE 'ADR-[0-9]{4}'; then
             echo "::error ::governed paths changed but the PR body cites no ADR-#### (see policies/gate.rego)"
             exit 1
           fi
