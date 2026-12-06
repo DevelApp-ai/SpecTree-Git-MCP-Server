@@ -129,7 +129,8 @@ public sealed class McpToolsTests
             using var tailDoc = JsonDocument.Parse(tail);
             Assert.True(tailDoc.RootElement.GetProperty("ok").GetBoolean());
             Assert.Equal(2, tailDoc.RootElement.GetProperty("count").GetInt32());
-            Assert.Contains("\"command\":\"commit\"", tail);
+            var tailLines = tailDoc.RootElement.GetProperty("lines");
+            Assert.Contains("\"command\":\"commit\"", tailLines[1].GetString());
         }
         finally
         {
