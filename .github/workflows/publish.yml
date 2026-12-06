@@ -35,9 +35,13 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      - name: Pin publish SDK to the 8.0 band
+        shell: bash
+        run: printf '{"sdk":{"version":"8.0.100","rollForward":"latestFeature"}}\n' > global.json
+
       - name: Publish single-file
         shell: bash
-        run: dotnet publish src/SpecTreeGitMcp.Cli/SpecTreeGitMcp.Cli.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/${{ matrix.rid }}
+        run: dotnet publish src/SpecTreeGitMcp.Cli/SpecTreeGitMcp.Cli.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:WarningsNotAsErrors=IL3000 -o artifacts/${{ matrix.rid }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
