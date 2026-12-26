@@ -163,7 +163,6 @@ MCP returns the raw facets and blocking reasons, not a convenience status that c
 - Golem, Orlog Agents and MCP callers can propose or request evidence but cannot create or overwrite any authoritative facet.
 
 # 6. Component boundaries
-# 6. Component boundaries
 
 | Component | Owns | Must not own |
 |---|---|---|
@@ -307,7 +306,6 @@ The M1 validator must check:
 Missing or malformed evidence fails closed. The validator never calls an LLM and never executes an arbitrary prover.
 
 # 8. Hierarchy proof and trust semantics
-# 8. Hierarchy proof and trust semantics
 
 Leaf proofs do not automatically establish parent or system correctness. Every edge declares its direction, exact versioned endpoints, target obligation and required dependency obligations. An edge is a declaration to validate, not evidence by itself.
 
@@ -319,7 +317,6 @@ Leaf proofs do not automatically establish parent or system correctness. Every e
 
 Blocking is dependency-specific. Stale, refuted, inconclusive or error evidence blocks only claims that explicitly list it as a required dependency; unrelated claims remain evaluable. Trust propagation is deny-by-default and never transitive without a separate explicit decision at each hop. Existing acyclicity and hierarchy guardrails remain in force.
 
-# 9. CI proof adapter and receipts
 # 9. CI proof adapter and receipts
 
 ## 9.1 Adapter contract
