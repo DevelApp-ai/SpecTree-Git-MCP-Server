@@ -2,7 +2,7 @@
 id: TDS-0002
 title: SpecTree H6 Proof Evidence and Intent/Test Verification
 status: Draft
-version: 0.1.0
+version: 0.1.1
 date: 2026-12-26
 author: Lars Buch (DevelApp)
 tags: [spectree, h6, proof-evidence, intent, tests, mcp, golem, orlog]
@@ -78,9 +78,11 @@ The SpecTree MCP server is in scope as a **read-only evidence and control plane*
 - **Verification receipt**: deterministic CI output binding a verdict to exact input hashes, verifier identity/version, CI run identity and assumptions.
 - **Deterministic verifier**: a pinned compiler, prover, model checker, test runner or combination whose result is reproducible for the same inputs and environment.
 - **Intent Seat**: the existing human approval boundary for intent and semantic specification changes.
-- **Trusted assumption**: an explicitly reviewed condition that the verifier does not establish. It remains part of the trusted boundary.
-- **Stale evidence**: previously valid evidence whose bound intent, contract, code, configuration, dependency, verifier or receipt no longer matches the requested commit.
-- **Refuted evidence**: a deterministic counterexample or failed obligation. An intentional refutation can validate the gate while the underlying evidence remains refuted.
+- **Assumption**: a condition that the verifier does not establish. It remains part of the trusted boundary whether or not a consumer accepts it.
+- **Trust decision**: a separate human approval accepting named residual assumptions for a defined consumer, obligation scope and artifact hashes. It never changes a verification verdict.
+- **Trusted assumption**: an assumption covered by a current trust decision for the requesting consumer and scope.
+- **Stale evidence**: evidence whose bound intent, contract, code, configuration, dependency, verifier, receipt or trust decision no longer matches the requested commit or consumer scope. Staleness is orthogonal to the historical verdict and does not erase it.
+- **Refuted evidence**: a deterministic counterexample to the named obligation. An inconclusive result or verifier error is not a refutation. An intentional refutation can validate the gate while the underlying claim remains refuted.
 
 # 4. Draft requirements
 
@@ -92,16 +94,17 @@ These identifiers are proposals for review only. They are not yet added to the r
 |---|---|---|
 | H6PE-M-001 | Keep natural-language intent, approved formal contracts and deterministic proof results as distinct artifact classes. | Negative tests reject a direct .ai/.test-to-proved transition. |
 | H6PE-M-002 | Bind every evidence claim to stable obligation IDs and exact artifact/commit/configuration/verifier hashes. | Hash mismatch and missing-binding tests fail closed. |
-| H6PE-M-003 | Treat pinned deterministic CI verification and its receipt as authoritative evidence; agent output is advisory only. | CI receipt tests cover pass, fail, error and refuted outcomes. |
+| H6PE-M-003 | Treat pinned deterministic CI verification and its receipt as authoritative for the scoped verification verdict only; agent output is advisory only. | CI receipt tests cover proved, refuted, inconclusive, error and not-run projections. |
 | H6PE-M-004 | Evaluate intent coverage, test adequacy and implementation conformance separately. | A green implementation suite cannot by itself satisfy intent-coverage or test-adequacy checks. |
-| H6PE-M-005 | Define explicit proof and trust semantics for inherits, composes and references; never infer parent correctness from leaves alone. | Parent-claim tests reject unsupported leaf-to-parent propagation. |
-| H6PE-M-006 | Mark affected evidence stale after any relevant spec, contract, code, configuration, verifier or receipt change. | Current/stale fixture tests cover every bound input class. |
+| H6PE-M-005 | Define explicit proof and trust semantics for inherits, composes and references; never infer parent correctness or transitive trust from leaves alone. | Parent-claim tests reject unsupported leaf-to-parent propagation and transitive trust. |
+| H6PE-M-006 | Mark affected evidence stale after any relevant spec, contract, code, configuration, verifier, receipt or trust-decision change. | Current/stale fixture tests cover every bound input class, including consumer-scoped trust decisions. |
 | H6PE-M-007 | Keep MCP evidence tools read-only and deny-by-default, with repo scoping, structured JSON and append-only audit. | Protocol, policy and denied-path audit tests pass. |
 | H6PE-M-008 | Restrict Golem's current training scope to approved natural-language intent/test material; code pretraining is excluded. | Dataset provenance review and pipeline tests show no code-pretraining input. |
 | H6PE-M-009 | Require Golem mappings to carry provenance, confidence and ambiguity escalation and never to set proved status. | Schema tests and ambiguous/contradictory fixtures pass. |
 | H6PE-M-010 | Establish a retrieval-only baseline before claiming benefit from additional natural-language pretraining. | Held-out A/B report includes ablations, counts, confidence intervals and negative controls. |
 | H6PE-M-011 | Restrict Orlog Agents to orchestration, approvals and audit; never use consensus as proof or permit automatic wire learning. | Approval, denial, stale-context and audit tests pass. |
 | H6PE-M-012 | Demonstrate one genuine proof and one intentional refutation, and measure specification/proof effort and trusted-boundary size. | M2 and M7 reports contain reproducible receipts and measured values. |
+| H6PE-M-013 | Derive semantic approval, validation, verification, freshness and trust from separate authoritative records; reject self-asserted evidence states. | Fixture tests reject manifest or MCP input that asserts approval, proof or trust without its required authoritative reference. |
 
 ## 4.2 Should have
 
@@ -135,24 +138,31 @@ SpecTree H6 must not collapse three different claims into one green check:
 
 A green test suite alone establishes none of the first two claims. A proof of implementation conformance does not establish that the chosen contract covers the approved intent. This is why PDD-style verification complements, rather than replaces, SpecTree's plan-conformance audit for omissions and unapproved additions.
 
-## 5.2 Evidence states
+## 5.2 Evidence facets
 
-Evidence has separate lifecycle, freshness and trust facets. Collapsing them into one model-generated score is forbidden.
+Evidence is derived from independent authoritative records. No manifest author, Golem run, Orlog agent or MCP caller may assign the complete evidence state. The facets are orthogonal; they are not a linear workflow.
 
-| Facet | Values | Meaning |
+| Facet | Values | Authoritative source and meaning |
 |---|---|---|
-| Lifecycle | candidate | A proposed obligation or mapping with no approval or verification authority |
-| Lifecycle | validated | Schema, hash and deterministic receipt checks pass; semantic approval may still be absent |
-| Lifecycle | approved | The Intent Seat approved the intent/contract/mapping; this is not itself a proof |
-| Lifecycle | proved | A current deterministic CI receipt verifies the named obligation under its named assumptions |
-| Lifecycle | refuted | A deterministic counterexample or failed obligation blocks dependent claims |
-| Freshness | current | Every hash and CI identity matches the requested commit and current dependencies |
-| Freshness | stale | At least one bound input changed; historical results remain visible but are not current evidence |
-| Trust | untrusted | No explicit consumer-scoped acceptance of residual assumptions is recorded |
-| Trust | trusted | An authorized reviewer explicitly accepted named residual assumptions for a defined use and scope |
+| Semantic | candidate, approved | An Intent Seat PR controls approval. candidate means the required semantic approval is absent; approved is not a proof. |
+| Validation | invalid, validated | The deterministic validator controls this facet. validated means structure, hashes and references are usable; it implies neither semantic approval nor proof. |
+| Verification | not-run, proved, refuted, inconclusive, error | A CI receipt controls the historical verdict for exact input hashes. Only proved discharges the named obligation; refuted is a deterministic counterexample; inconclusive and error are not counterexamples. |
+| Freshness | current, stale | The deterministic validator compares the requested commit and consumer scope with every bound input. A historical proved or refuted verdict can be stale without being erased. |
+| Trust | not-evaluated, untrusted, trusted | A separate human trust-decision PR controls consumer-scoped acceptance of residual assumptions. not-evaluated means no consumer was supplied; trusted never changes verification or freshness. |
 
-MCP must return the raw facets. It may also expose a convenience state label using candidate, validated, approved, proved, stale and refuted, derived with precedence **refuted → stale → lifecycle**. Trust is reported separately as trusted or untrusted and is never folded into that label. Trusted must never upgrade refuted or stale evidence to proved.
+A **current proof claim** requires semanticState approved, validation validated, verification proved, freshness current and no blocking reasons. Trust is not part of that proof rule. Consumer reliance additionally requires a current trusted decision for every residual assumption in that consumer's scope.
 
+MCP returns the raw facets and blocking reasons, not a convenience status that could hide a stale, refuted or untrusted facet. Trusted must never upgrade candidate, invalid, refuted, inconclusive, error, not-run or stale evidence.
+
+## 5.3 Authority separation
+
+- The Intent Seat PR controls semantic approval only.
+- The pinned CI verifier and receipt control the scoped verification verdict only.
+- The deterministic validator controls validation, freshness and dependency blocking only.
+- The human trust-decision PR controls consumer-scoped trust only and cannot rewrite a receipt.
+- Golem, Orlog Agents and MCP callers can propose or request evidence but cannot create or overwrite any authoritative facet.
+
+# 6. Component boundaries
 # 6. Component boundaries
 
 | Component | Owns | Must not own |
@@ -238,63 +248,78 @@ The pilot shall use a versioned JSON manifest stored in Git at a SpecTree-root p
       },
       "receipt": { "path": "<receipt>.json", "sha256": "<receipt-hash>" },
       "assumptionIds": ["ASM-<stable-id>"],
-      "hierarchyEdgeIds": ["EDGE-<stable-id>"]
+      "dependsOnObligationIds": ["OBL-<stable-id>"]
     }
   ],
   "hierarchyObligations": [
     {
       "id": "EDGE-<stable-id>",
       "type": "inherits|composes|references",
-      "sourceNodeId": "<node-id>",
-      "targetNodeId": "<node-id>",
-      "requiredChildObligationIds": ["OBL-<stable-id>"],
-      "interactionObligationId": "OBL-<stable-id-or-null>",
-      "proofPropagation": "explicit-only",
-      "trustPropagation": "deny-by-default"
+      "sourceNodeId": "<type-specific-source-in-section-8>",
+      "targetNodeId": "<type-specific-target-in-section-8>",
+      "obligationId": "OBL-<claim-being-checked>",
+      "requiredObligationIds": ["OBL-<stable-id>"],
+      "interactionObligationIds": ["OBL-<stable-id-or-empty>"],
+      "referenceKind": "informational|dependency|trusted-input|null"
     }
   ],
-  "trustAssumptions": [
+  "assumptions": [
     {
       "id": "ASM-<stable-id>",
       "statement": "<explicit-assumption>",
-      "approvedBy": "<actor>",
+      "source": { "artifactPath": "<contract-or-receipt>", "sha256": "<artifact-hash>" }
+    }
+  ],
+  "trustDecisions": [
+    {
+      "id": "TRUST-<stable-id>",
+      "assumptionIds": ["ASM-<stable-id>"],
+      "consumer": "<consumer>",
+      "obligationIds": ["OBL-<stable-id>"],
+      "approvedBy": "<human-actor>",
       "approvalPr": "<approval-pr>",
-      "scope": "<consumer-and-obligation-scope>"
+      "boundArtifactHashes": ["sha256:<artifact-hash>"],
+      "reviewAfter": "<date-or-null>"
     }
   ]
 }
 ~~~
 
-Angle-bracket values are placeholders, not valid pilot evidence. The manifest references receipts; it does not authorize a writer to declare its own verdict.
+Angle-bracket values are placeholders, not valid pilot evidence. The manifest intentionally has no self-asserted approved, proved or trusted status fields. Semantic approval comes from the referenced Intent Seat PR, verification from the referenced CI receipt, and trust from the separate referenced human trust-decision PR.
 
 ## 7.3 Deterministic validation
 
 The M1 validator must check:
 
 - schema version and required fields;
-- unique stable obligation, edge and assumption IDs;
+- unique stable obligation, edge, assumption and trust-decision IDs;
 - existence and hash equality for every bound artifact;
 - exact commit equality and valid CI run/attempt identity;
 - receipt schema, verdict and receipt hash;
-- Intent Seat approval references for semantic artifacts;
+- Intent Seat approval references for semantic artifacts, separate from verification receipts;
 - explicit assumptions and absence of unreviewed admit, assume or unchecked axiom entries where the backend exposes them;
-- typed-edge validity and discharge of parent/interaction obligations; and
-- staleness across intent, contract, tests, code, configuration, dependencies, verifier and receipt changes.
+- consumer, obligation, assumption and artifact-hash bindings plus review date for every trust decision;
+- rejection of self-asserted semantic, validation, verification, freshness or trust facets without authoritative references;
+- typed-edge direction, required dependency coverage and discharge of parent/interaction obligations;
+- dependency-specific blocking for stale, refuted, inconclusive and error evidence; and
+- staleness across intent, contract, tests, code, configuration, dependencies, verifier, receipts and trust decisions.
 
 Missing or malformed evidence fails closed. The validator never calls an LLM and never executes an arbitrary prover.
 
 # 8. Hierarchy proof and trust semantics
+# 8. Hierarchy proof and trust semantics
 
-Leaf proofs do not automatically establish parent or system correctness. Every edge has an explicit obligation and versioned endpoints.
+Leaf proofs do not automatically establish parent or system correctness. Every edge declares its direction, exact versioned endpoints, target obligation and required dependency obligations. An edge is a declaration to validate, not evidence by itself.
 
-| Edge | Required semantics | Default propagation |
-|---|---|---|
-| inherits | Identify inherited obligations and any approved refinement. A child must discharge or explicitly refine each applicable inherited obligation; a parent claim needs its own complete obligation set. | No automatic proved or trusted propagation |
-| composes | Require all composed child obligations plus interface, interaction and integration obligations for the parent claim. | Leaf success is insufficient for parent success |
-| references | Bind the exact referenced node/version and state whether the reference is informational, a dependency or a trusted input. | No truth or trust flow unless explicitly approved and checked |
+| Edge | Endpoint direction | Proof obligation | Trust rule |
+|---|---|---|---|
+| inherits | source is the inheriting node; target is the inherited node | Discharge each inherited obligation in the inheriting node or change it through an Intent Seat-approved refinement with deterministic refinement evidence. Parent and system claims still require their own complete obligation sets. | No inherited or transitive trust; each residual assumption needs its own consumer-scoped decision |
+| composes | source is the composed parent; target is a composed child | The parent obligation lists every required child obligation plus interface, interaction and integration obligations. Child receipts satisfy only their named child obligations; the parent claim requires its own current proof. | Composition does not pool or propagate trust; every residual assumption remains explicit |
+| references | source is the referencing node; target is the exact referenced node/version | Informational references have no proof effect. Dependency references block the referencing claim when required target evidence is stale, refuted, inconclusive or error. Trusted-input references still supply no proof. | A trusted-input decision applies only to the named consumer, obligation and assumptions; it is non-transitive |
 
-Refuted or stale evidence fail-closed to dependent claims. Trust propagation is deny-by-default and, when approved, is limited to the named consumer, obligation and assumption scope. Existing acyclicity and hierarchy guardrails remain in force.
+Blocking is dependency-specific. Stale, refuted, inconclusive or error evidence blocks only claims that explicitly list it as a required dependency; unrelated claims remain evaluable. Trust propagation is deny-by-default and never transitive without a separate explicit decision at each hop. Existing acyclicity and hierarchy guardrails remain in force.
 
+# 9. CI proof adapter and receipts
 # 9. CI proof adapter and receipts
 
 ## 9.1 Adapter contract
@@ -303,10 +328,10 @@ The adapter must provide pinned setup, deterministic invocation, output capture 
 
 The pure-C# pilot must include:
 
-- one genuine proof with an expected passing CI outcome;
-- one intentional refutation with an expected failing/refuted outcome for the stated reason;
+- one genuine proof whose CI test requires a proved receipt for the exact obligation and input hashes;
+- one intentional refutation whose negative CI test passes only when the verifier returns refuted for the expected reason and the dependent claim is blocked;
 - applicable test/SPOT, mutation or refuted-twin checks;
-- inherits, composes and references cases, including rejection of an unsupported parent-level claim; and
+- inherits, composes and references cases, including rejection of unsupported parent-level claims and transitive trust; and
 - a report of specification effort, proof effort, review effort and trusted-boundary size.
 
 ## 9.2 Minimum receipt fields
@@ -317,11 +342,20 @@ The pure-C# pilot must include:
 | Inputs | intent, contract, test, implementation, configuration and dependency hashes |
 | Verifier | backend ID, pinned version, image digest where applicable and verifier configuration hash |
 | CI | provider, run ID, run attempt, check-run ID, workflow identity and run URL |
-| Result | pass, fail, refuted or error; deterministic output digest; start/finish timestamps |
+| Result | proved, refuted, inconclusive or error; deterministic output digest; start/finish timestamps |
 | Integrity | receipt hash and manifest reference |
-| Trust | explicit assumption IDs, trusted-boundary version/size and unresolved limitations |
+| Trust inputs | explicit assumption IDs, trusted-boundary version/size and unresolved limitations; never a self-asserted trusted verdict |
 
-CI and the pinned verifier are authoritative for their scoped result. Reproducibility deviations, hidden assumptions and unsupported checks must be reported rather than omitted. Agent review may recommend action but cannot overwrite a receipt.
+| Receipt verdict | Meaning | Effect on a proof claim |
+|---|---|---|
+| proved | The verifier discharged the exact named obligation under the named assumptions and input hashes | Supports the historical verification facet; current use also requires approval, validation and freshness |
+| refuted | The verifier produced a deterministic counterexample to the named obligation | Blocks every claim that explicitly depends on this evidence |
+| inconclusive | The verifier ran but neither discharged nor refuted the obligation | Blocks a proof claim; is not a counterexample |
+| error | Infrastructure, configuration, verifier or receipt processing failed | Blocks a proof claim; is not a counterexample |
+
+not-run is an MCP projection when no usable receipt exists; it is not a receipt verdict. A green CI workflow alone is not proof. For the intentional refutation, CI is green when the expected refuted verdict and dependent-claim blocking are observed.
+
+CI and the pinned verifier are authoritative for their scoped verification result only. They cannot approve intent, formal contracts or consumer trust. Reproducibility deviations, hidden assumptions and unsupported checks must be reported rather than omitted. Agent review may recommend action but cannot overwrite a receipt.
 
 # 10. SpecTree MCP interface
 
@@ -329,10 +363,10 @@ CI and the pinned verifier are authoritative for their scoped result. Reproducib
 
 | Tool | Input sketch | Read-only behavior |
 |---|---|---|
-| spectree_proof_status | repo, commit?, nodeId?, obligationId? | Return matching evidence projections and CI validation status for the requested commit |
-| spectree_evidence_check | repo, commit?, manifestPath?, obligationId? | Validate manifest/receipt structure, hashes, approvals, typed edges and staleness; do not rerun a prover |
+| spectree_proof_status | repo, commit?, nodeId?, obligationId?, consumer? | Return derived evidence facets and CI validation status for the requested commit; evaluate trust only when consumer is supplied |
+| spectree_evidence_check | repo, commit?, manifestPath?, obligationId? | Validate manifest/receipt structure, hashes, authoritative references, typed edges, dependency blocking and staleness; do not rerun a prover |
 
-Both tools reuse the existing deny-by-default policy, repository scoping, structured JSON results and append-only audit. Denied calls are audited. Neither tool accepts a model-supplied verdict as evidence.
+Both tools reuse the existing deny-by-default policy, repository scoping, structured JSON results and append-only audit. Denied calls are audited. Neither tool accepts a model-supplied verdict, approval or trust decision as evidence.
 
 ## 10.2 Minimum output projection
 
@@ -342,25 +376,32 @@ Both tools reuse the existing deny-by-default policy, repository scoping, struct
   "repository": "<owner/repo>",
   "requestedCommit": "<full-commit-sha>",
   "obligationId": "OBL-<stable-id>",
-  "lifecycle": "candidate|validated|approved|proved|refuted",
+  "semanticState": "candidate|approved",
+  "validation": "invalid|validated",
+  "verification": "not-run|proved|refuted|inconclusive|error",
   "freshness": "current|stale",
-  "trust": "untrusted|trusted",
+  "trust": "not-evaluated|untrusted|trusted",
+  "currentProofClaim": false,
+  "blockingReasons": ["<dependency-or-facet-reason>"],
   "ci": {
     "runId": "<run-id>",
     "runAttempt": "1",
     "checkRunId": "<check-run-id>",
     "runUrl": "<ci-run-url>",
-    "verdict": "pass|fail|refuted|error|not-run"
+    "verdict": "proved|refuted|inconclusive|error|not-run"
   },
   "backend": { "id": "<backend-id>", "version": "<pinned-version>" },
   "receiptHash": "sha256:<receipt-hash>",
   "trustedAssumptions": ["ASM-<stable-id>"],
+  "trustGapReasons": ["<consumer-scope-reason>"],
   "staleReasons": ["<deterministic-reason-or-empty>"],
   "limitations": ["<scope-limitation>"]
 }
 ~~~
 
-MCP reports validated CI evidence; it does not create proof authority. A not-run, missing, malformed or unavailable CI result is not a pass.
+The false value and angle-bracket values above are illustrative, not evidence. currentProofClaim is derived, never accepted from the caller. It is true only when semanticState is approved, validation is validated, verification is proved, freshness is current and blockingReasons is empty.
+
+Trust is evaluated only for the supplied consumer; otherwise it is not-evaluated. Consumer reliance additionally requires trust to be trusted for every residual assumption in that consumer's scope. Trusted never upgrades a verification verdict or freshness. A missing, malformed or unavailable CI result is not a pass; error and inconclusive are not refutations.
 
 # 11. Golem natural-language mapping and evaluation
 
@@ -407,6 +448,7 @@ CI dispatch uses the existing approval-gated provider path. Orlog adapters do no
 - Existing protected-branch, PR-only, squash Title (#N), green-CI and human-approval conventions remain unchanged.
 - MCP operations are read-only, repo-scoped, deny-by-default and append-only audited.
 - Receipts identify the CI run and exact verifier/input hashes; possession of a JSON verdict alone is insufficient.
+- Approval, validation, verification, freshness and trust are derived from separate authoritative records; a manifest or MCP field asserting one of these states without its required reference is invalid.
 - Trusted assumptions, prover/compiler/runtime dependencies and CI infrastructure are explicitly included in the trusted computing base.
 - No hidden admit, assume or unchecked axiom is acceptable. Every residual assumption is visible and reviewed.
 - Public design repositories contain no private training corpus, raw latent/weight material or secrets. Corpus provenance and access controls remain in the owning repositories.
@@ -436,7 +478,7 @@ TDS accepted; evidence schema and hierarchy semantics approved; one genuine proo
 Reviewing this draft requires explicit decisions on:
 
 1. the required formal-contract artifact format and its Intent Seat approval flow;
-2. the default-deny proof/trust propagation rules for inherits, composes and references;
+2. the revised evidence facets, verdict meanings and dependency-specific proof/trust rules for inherits, composes and references;
 3. the evidence-manifest path, schema ownership and receipt-storage convention;
 4. the pure-C# pilot target and whether PDD Kit is the first optional backend; and
 5. corpus provenance, held-out evaluation data and acceptance thresholds for the Golem A/B comparison.
