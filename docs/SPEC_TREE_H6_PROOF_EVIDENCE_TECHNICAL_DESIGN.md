@@ -1,0 +1,444 @@
+---
+id: TDS-0002
+title: SpecTree H6 Proof Evidence and Intent/Test Verification
+status: Draft
+version: 0.1.0
+date: 2026-12-26
+author: Lars Buch (DevelApp)
+tags: [spectree, h6, proof-evidence, intent, tests, mcp, golem, orlog]
+supersedes: []
+related_requirements: []
+governs: []
+---
+
+# SpecTree H6 Proof Evidence and Intent/Test Verification
+
+> **Status: Draft for Lars Buch's review. This document is not accepted and does not authorize implementation.**  
+> Parent tracker: [#25](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/25). Acceptance milestone: [#26](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/26).
+
+# 1. Purpose and scope
+
+TDS-0002 defines a cross-repository program that extends SpecTree H6 Verification with reviewable evidence connecting:
+
+1. approved natural-language intent in .ai files;
+2. natural-language test intent in .test files;
+3. Intent Seat-approved formal contracts and proof obligations;
+4. implementation and test artifacts at exact commits;
+5. deterministic CI verification receipts; and
+6. hierarchy obligations and explicitly trusted assumptions.
+
+The methodological takeaway from githubnext/pdd-kit is useful, but the direct proposition that PDD can prove correctness from .ai and .test files is **not** accepted. Natural-language intent and test files are not formal proof inputs by themselves. The required chain is:
+
+**approved intent → proposed intent/test/contract mapping → independent review and Intent Seat approval → versioned formal contract and test obligations → deterministic CI verification → hash-bound receipt → MCP evidence projection.**
+
+Golem may propose natural-language mappings. Orlog Agents may coordinate review, approvals and audit. Neither may promote a mapping or agent consensus to proved status. Only the scoped result of a pinned deterministic verifier in CI can support a proved evidence state, and only for the obligation and assumptions named by its receipt.
+
+The SpecTree MCP server is in scope as a **read-only evidence and control plane**. Its planned tools return CI validation identity, verdicts, receipt hashes, trusted assumptions and staleness. They do not execute arbitrary provers, write evidence directly or create proof authority.
+
+## 1.1 In scope
+
+- SpecTree H6 method and Intent Seat approval semantics.
+- SpecTreeGenerator evidence-manifest schema, deterministic validation and typed-edge contracts.
+- A CI proof adapter with PDD Kit as an optional, replaceable backend.
+- One pure-C# pilot containing one genuine proof and one intentional refutation.
+- Read-only SpecTree MCP proof-status and evidence-check tools.
+- Golem natural-language intent/test mapping proposals and a retrieval-versus-pretraining evaluation.
+- Orlog Agents orchestration, human approvals and audit adapters.
+- Measurement of specification/proof effort, review effort and trusted-boundary size.
+
+## 1.2 Non-goals for this phase
+
+- Direct deterministic proof from unformalized natural language.
+- Code pretraining; it is inactive and explicitly outside this phase.
+- A claim that natural-language pretraining already works consistently. That is a hypothesis to measure, not an assumption.
+- Whole-system correctness inferred from leaf proofs.
+- Model-created verdicts, arbitrary prover execution through MCP or direct MCP evidence writes.
+- Automatic learning over MCP/A2A wires or exchange of raw latent vectors or model weights between agents.
+- Earned autonomy over intent approval, formal-contract approval or proof certification.
+
+# 2. References
+
+| Reference | Use in this design |
+|---|---|
+| [SpecTree method](https://github.com/DevelApp-ai/software-field-guide/blob/0934d93c1c2bbc0023f5bf40354df4f78abc9cf2/spectree/spectree.md) | Existing H1-H6 method, Intent Seat, .ai/.test artifacts, plan-conformance audit, Rego guardrails and typed edges |
+| [PDD Kit architecture](https://github.com/githubnext/pdd-kit/blob/main/docs/agent-guides/architecture.md) and [C# backend guide](https://github.com/githubnext/pdd-kit/blob/main/apps/skills/core/pulse-csharp/SKILL.md) | Optional proof-backend patterns; not a source of proof authority by itself |
+| [TDS-0001](SPEC_TREE_GIT_MCP_SERVER_TECHNICAL_DESIGN.md) | Existing MCP server architecture and tool conventions |
+| [ADR-0004](adrs/ADR-0004.md), [ADR-0007](adrs/ADR-0007.md), [ADR-0008](adrs/ADR-0008.md) | Deny-by-default policy and audit, deterministic TDS governance, and PR approval gates |
+| [Parent tracker #25](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/25) | Cross-repository coordination and program definition of done |
+| [Golem research umbrella #386](https://github.com/DevelApp-ai/Golem/issues/386) and [transformation benchmark #203](https://github.com/DevelApp-ai/Golem/issues/203) | Possible Golem research home and measurement context |
+| [Orlog Agents tracker #162](https://github.com/DevelApp-ai/Orlogiq/issues/162) | Orchestration framework context |
+
+# 3. Definitions
+
+- **Intent**: an approved natural-language statement of desired behavior or constraints in a SpecTree .ai artifact.
+- **Test intent**: a natural-language statement of scenarios, boundaries or expected observations in a .test artifact. Test intent is related to intent but is not automatically adequate coverage of it.
+- **Formal contract**: a versioned, machine-checkable specification approved through the Intent Seat. It names the obligation to be verified and its explicit assumptions.
+- **Proof obligation**: a stable identifier binding an intent node, approved formal clause, test intent, implementation scope and required evidence.
+- **Evidence manifest**: a versioned Git artifact containing obligation identifiers, artifact hashes, approvals, hierarchy edges, CI identities, receipt hashes and trust assumptions.
+- **Verification receipt**: deterministic CI output binding a verdict to exact input hashes, verifier identity/version, CI run identity and assumptions.
+- **Deterministic verifier**: a pinned compiler, prover, model checker, test runner or combination whose result is reproducible for the same inputs and environment.
+- **Intent Seat**: the existing human approval boundary for intent and semantic specification changes.
+- **Trusted assumption**: an explicitly reviewed condition that the verifier does not establish. It remains part of the trusted boundary.
+- **Stale evidence**: previously valid evidence whose bound intent, contract, code, configuration, dependency, verifier or receipt no longer matches the requested commit.
+- **Refuted evidence**: a deterministic counterexample or failed obligation. An intentional refutation can validate the gate while the underlying evidence remains refuted.
+
+# 4. Draft requirements
+
+These identifiers are proposals for review only. They are not yet added to the repository's accepted MoSCoW requirements or generated traceability index.
+
+## 4.1 Must have
+
+| ID | Requirement | Draft verification |
+|---|---|---|
+| H6PE-M-001 | Keep natural-language intent, approved formal contracts and deterministic proof results as distinct artifact classes. | Negative tests reject a direct .ai/.test-to-proved transition. |
+| H6PE-M-002 | Bind every evidence claim to stable obligation IDs and exact artifact/commit/configuration/verifier hashes. | Hash mismatch and missing-binding tests fail closed. |
+| H6PE-M-003 | Treat pinned deterministic CI verification and its receipt as authoritative evidence; agent output is advisory only. | CI receipt tests cover pass, fail, error and refuted outcomes. |
+| H6PE-M-004 | Evaluate intent coverage, test adequacy and implementation conformance separately. | A green implementation suite cannot by itself satisfy intent-coverage or test-adequacy checks. |
+| H6PE-M-005 | Define explicit proof and trust semantics for inherits, composes and references; never infer parent correctness from leaves alone. | Parent-claim tests reject unsupported leaf-to-parent propagation. |
+| H6PE-M-006 | Mark affected evidence stale after any relevant spec, contract, code, configuration, verifier or receipt change. | Current/stale fixture tests cover every bound input class. |
+| H6PE-M-007 | Keep MCP evidence tools read-only and deny-by-default, with repo scoping, structured JSON and append-only audit. | Protocol, policy and denied-path audit tests pass. |
+| H6PE-M-008 | Restrict Golem's current training scope to approved natural-language intent/test material; code pretraining is excluded. | Dataset provenance review and pipeline tests show no code-pretraining input. |
+| H6PE-M-009 | Require Golem mappings to carry provenance, confidence and ambiguity escalation and never to set proved status. | Schema tests and ambiguous/contradictory fixtures pass. |
+| H6PE-M-010 | Establish a retrieval-only baseline before claiming benefit from additional natural-language pretraining. | Held-out A/B report includes ablations, counts, confidence intervals and negative controls. |
+| H6PE-M-011 | Restrict Orlog Agents to orchestration, approvals and audit; never use consensus as proof or permit automatic wire learning. | Approval, denial, stale-context and audit tests pass. |
+| H6PE-M-012 | Demonstrate one genuine proof and one intentional refutation, and measure specification/proof effort and trusted-boundary size. | M2 and M7 reports contain reproducible receipts and measured values. |
+
+## 4.2 Should have
+
+| ID | Requirement | Draft verification |
+|---|---|---|
+| H6PE-S-001 | Keep proof backends replaceable behind a versioned adapter and receipt contract. | At least one adapter contract test uses a fake backend; PDD is not hard-coded into evidence semantics. |
+| H6PE-S-002 | Use mutation checks or refuted twins where the selected backend supports them. | The pilot reports which checks ran and which were unsupported. |
+| H6PE-S-003 | Calibrate Golem confidence and measure independent-review disagreement. | M4 reports calibration and disagreement counts with limitations. |
+| H6PE-S-004 | Make trusted assumptions and trusted-boundary size visible in MCP output. | Protocol fixtures include explicit assumptions and boundary measurements. |
+
+## 4.3 Won't have in this phase
+
+| ID | Excluded capability |
+|---|---|
+| H6PE-W-001 | Natural-language text accepted directly as a formal proof input |
+| H6PE-W-002 | LLM or agent-consensus proof certification |
+| H6PE-W-003 | Arbitrary prover execution or evidence mutation through MCP |
+| H6PE-W-004 | Code pretraining |
+| H6PE-W-005 | Automatic learning over MCP/A2A wires or raw latent/weight exchange |
+| H6PE-W-006 | Automatic parent/system correctness claims from leaf evidence |
+
+# 5. Verification model
+
+## 5.1 Three different questions
+
+SpecTree H6 must not collapse three different claims into one green check:
+
+1. **Intent coverage**: does every approved intent obligation map to a test scenario, formal clause or other explicitly approved verification method, and are omissions visible?
+2. **Test adequacy**: do the tests exercise the approved contract's positive, negative and boundary obligations, with mutation or refutation checks where supported?
+3. **Implementation conformance**: does the exact implementation satisfy the approved formal contract under its stated assumptions?
+
+A green test suite alone establishes none of the first two claims. A proof of implementation conformance does not establish that the chosen contract covers the approved intent. This is why PDD-style verification complements, rather than replaces, SpecTree's plan-conformance audit for omissions and unapproved additions.
+
+## 5.2 Evidence states
+
+Evidence has separate lifecycle, freshness and trust facets. Collapsing them into one model-generated score is forbidden.
+
+| Facet | Values | Meaning |
+|---|---|---|
+| Lifecycle | candidate | A proposed obligation or mapping with no approval or verification authority |
+| Lifecycle | validated | Schema, hash and deterministic receipt checks pass; semantic approval may still be absent |
+| Lifecycle | approved | The Intent Seat approved the intent/contract/mapping; this is not itself a proof |
+| Lifecycle | proved | A current deterministic CI receipt verifies the named obligation under its named assumptions |
+| Lifecycle | refuted | A deterministic counterexample or failed obligation blocks dependent claims |
+| Freshness | current | Every hash and CI identity matches the requested commit and current dependencies |
+| Freshness | stale | At least one bound input changed; historical results remain visible but are not current evidence |
+| Trust | untrusted | No explicit consumer-scoped acceptance of residual assumptions is recorded |
+| Trust | trusted | An authorized reviewer explicitly accepted named residual assumptions for a defined use and scope |
+
+MCP may expose a convenience state label using candidate, validated, approved, proved, trusted, stale and refuted, but it must also return the raw facets. Derived-label precedence is **refuted → stale → lifecycle**, with trust reported separately. Trusted must never upgrade refuted or stale evidence to proved.
+
+# 6. Component boundaries
+
+| Component | Owns | Must not own |
+|---|---|---|
+| SpecTree method / software-field-guide | Intent nodes, H6 audit, Intent Seat approval, obligation and hierarchy semantics | Declaring a model proposal formally proved |
+| SpecTreeGenerator | Evidence schema, deterministic manifest validation, typed-edge and traceability checks | Arbitrary prover execution or semantic approval |
+| CI proof adapter | Pinned backend invocation, reproducible verification and receipt emission | Changing approved intent or hiding assumptions |
+| SpecTree-Git-MCP-Server | Read-only evidence status/check tools, policy, repo scoping and audit | Proof creation, direct evidence writes or model verdicts |
+| Golem | Natural-language intent/test mapping proposals and measured retrieval/pretraining experiments | Final semantic approval, code pretraining in this phase or proved status |
+| Orlog Agents / Orlogiq | Delegation, independent review roles, human approvals and audit coordination | Proof authority, automatic wire learning or raw latent/weight exchange |
+| PDD Kit or another prover | Optional backend for scoped formal obligations | Intent approval, test-intent adequacy by itself or hierarchy correctness by itself |
+
+~~~text
+.ai + .test natural-language intent
+                │
+                ▼
+     retrieval/Golem candidate mapping
+       provenance + confidence + ambiguity
+                │
+                ▼
+      independent review + Intent Seat
+                │
+                ▼
+ versioned formal contract + test obligations
+                │
+                ▼
+       pinned deterministic CI verifier
+                │
+                ▼
+ hash-bound receipt + evidence manifest
+                │
+                ▼
+     read-only MCP evidence projection
+~~~
+
+# 7. Evidence manifest
+
+## 7.1 Storage and versioning
+
+The pilot shall use a versioned JSON manifest stored in Git at a SpecTree-root path confirmed during M0/M1. The illustrative name below is spectree.evidence.json; the final path and schema are acceptance decisions, not silent implementation choices. Manifest and receipt changes require policy-gated PRs. Schema changes require an explicit version migration.
+
+## 7.2 Illustrative manifest
+
+~~~json
+{
+  "schemaVersion": "h6pe/v1",
+  "repository": "DevelApp-ai/<pilot-repository>",
+  "commit": "<full-commit-sha>",
+  "specTree": {
+    "commit": "<full-spectree-commit-sha>",
+    "rootHash": "sha256:<root-hash>"
+  },
+  "obligations": [
+    {
+      "id": "OBL-<stable-id>",
+      "nodeId": "<spectree-node-id>",
+      "intent": {
+        "path": "<intent>.ai",
+        "sha256": "<intent-hash>",
+        "approval": { "pr": "<approval-pr>", "actor": "<intent-seat-actor>" }
+      },
+      "contract": {
+        "path": "<formal-contract>",
+        "sha256": "<contract-hash>",
+        "approval": { "pr": "<approval-pr>", "actor": "<intent-seat-actor>" }
+      },
+      "tests": [
+        { "path": "<test-intent>.test", "sha256": "<test-hash>", "covers": ["<contract-clause-id>"] }
+      ],
+      "implementation": [
+        { "path": "<source>.cs", "commit": "<full-commit-sha>", "sha256": "<source-hash>" }
+      ],
+      "backend": {
+        "id": "<replaceable-backend-id>",
+        "version": "<pinned-version>",
+        "imageDigest": "sha256:<digest-or-not-applicable>"
+      },
+      "ci": {
+        "provider": "github",
+        "runId": "<run-id>",
+        "runAttempt": "1",
+        "checkRunId": "<check-run-id>"
+      },
+      "receipt": { "path": "<receipt>.json", "sha256": "<receipt-hash>" },
+      "assumptionIds": ["ASM-<stable-id>"],
+      "hierarchyEdgeIds": ["EDGE-<stable-id>"]
+    }
+  ],
+  "hierarchyObligations": [
+    {
+      "id": "EDGE-<stable-id>",
+      "type": "inherits|composes|references",
+      "sourceNodeId": "<node-id>",
+      "targetNodeId": "<node-id>",
+      "requiredChildObligationIds": ["OBL-<stable-id>"],
+      "interactionObligationId": "OBL-<stable-id-or-null>",
+      "proofPropagation": "explicit-only",
+      "trustPropagation": "deny-by-default"
+    }
+  ],
+  "trustAssumptions": [
+    {
+      "id": "ASM-<stable-id>",
+      "statement": "<explicit-assumption>",
+      "approvedBy": "<actor>",
+      "approvalPr": "<approval-pr>",
+      "scope": "<consumer-and-obligation-scope>"
+    }
+  ]
+}
+~~~
+
+Angle-bracket values are placeholders, not valid pilot evidence. The manifest references receipts; it does not authorize a writer to declare its own verdict.
+
+## 7.3 Deterministic validation
+
+The M1 validator must check:
+
+- schema version and required fields;
+- unique stable obligation, edge and assumption IDs;
+- existence and hash equality for every bound artifact;
+- exact commit equality and valid CI run/attempt identity;
+- receipt schema, verdict and receipt hash;
+- Intent Seat approval references for semantic artifacts;
+- explicit assumptions and absence of unreviewed admit, assume or unchecked axiom entries where the backend exposes them;
+- typed-edge validity and discharge of parent/interaction obligations; and
+- staleness across intent, contract, tests, code, configuration, dependencies, verifier and receipt changes.
+
+Missing or malformed evidence fails closed. The validator never calls an LLM and never executes an arbitrary prover.
+
+# 8. Hierarchy proof and trust semantics
+
+Leaf proofs do not automatically establish parent or system correctness. Every edge has an explicit obligation and versioned endpoints.
+
+| Edge | Required semantics | Default propagation |
+|---|---|---|
+| inherits | Identify inherited obligations and any approved refinement. A child must discharge or explicitly refine each applicable inherited obligation; a parent claim needs its own complete obligation set. | No automatic proved or trusted propagation |
+| composes | Require all composed child obligations plus interface, interaction and integration obligations for the parent claim. | Leaf success is insufficient for parent success |
+| references | Bind the exact referenced node/version and state whether the reference is informational, a dependency or a trusted input. | No truth or trust flow unless explicitly approved and checked |
+
+Refuted or stale evidence fail-closed to dependent claims. Trust propagation is deny-by-default and, when approved, is limited to the named consumer, obligation and assumption scope. Existing acyclicity and hierarchy guardrails remain in force.
+
+# 9. CI proof adapter and receipts
+
+## 9.1 Adapter contract
+
+The adapter must provide pinned setup, deterministic invocation, output capture and receipt generation behind a replaceable backend interface. PDD Kit is one candidate backend, not a required dependency of the evidence model. Backend version, container digest where applicable, configuration and dependency hashes are receipt inputs.
+
+The pure-C# pilot must include:
+
+- one genuine proof with an expected passing CI outcome;
+- one intentional refutation with an expected failing/refuted outcome for the stated reason;
+- applicable test/SPOT, mutation or refuted-twin checks;
+- inherits, composes and references cases, including rejection of an unsupported parent-level claim; and
+- a report of specification effort, proof effort, review effort and trusted-boundary size.
+
+## 9.2 Minimum receipt fields
+
+| Field group | Required content |
+|---|---|
+| Identity | receipt schema version, obligation ID, repository and full commit SHA |
+| Inputs | intent, contract, test, implementation, configuration and dependency hashes |
+| Verifier | backend ID, pinned version, image digest where applicable and verifier configuration hash |
+| CI | provider, run ID, run attempt, check-run ID, workflow identity and run URL |
+| Result | pass, fail, refuted or error; deterministic output digest; start/finish timestamps |
+| Integrity | receipt hash and manifest reference |
+| Trust | explicit assumption IDs, trusted-boundary version/size and unresolved limitations |
+
+CI and the pinned verifier are authoritative for their scoped result. Reproducibility deviations, hidden assumptions and unsupported checks must be reported rather than omitted. Agent review may recommend action but cannot overwrite a receipt.
+
+# 10. SpecTree MCP interface
+
+## 10.1 Planned tools
+
+| Tool | Input sketch | Read-only behavior |
+|---|---|---|
+| spectree_proof_status | repo, commit?, nodeId?, obligationId? | Return matching evidence projections and CI validation status for the requested commit |
+| spectree_evidence_check | repo, commit?, manifestPath?, obligationId? | Validate manifest/receipt structure, hashes, approvals, typed edges and staleness; do not rerun a prover |
+
+Both tools reuse the existing deny-by-default policy, repository scoping, structured JSON results and append-only audit. Denied calls are audited. Neither tool accepts a model-supplied verdict as evidence.
+
+## 10.2 Minimum output projection
+
+~~~json
+{
+  "schemaVersion": "h6pe-mcp/v1",
+  "repository": "<owner/repo>",
+  "requestedCommit": "<full-commit-sha>",
+  "obligationId": "OBL-<stable-id>",
+  "lifecycle": "candidate|validated|approved|proved|refuted",
+  "freshness": "current|stale",
+  "trust": "untrusted|trusted",
+  "ci": {
+    "runId": "<run-id>",
+    "runAttempt": "1",
+    "checkRunId": "<check-run-id>",
+    "runUrl": "<ci-run-url>",
+    "verdict": "pass|fail|refuted|error|not-run"
+  },
+  "backend": { "id": "<backend-id>", "version": "<pinned-version>" },
+  "receiptHash": "sha256:<receipt-hash>",
+  "trustedAssumptions": ["ASM-<stable-id>"],
+  "staleReasons": ["<deterministic-reason-or-empty>"],
+  "limitations": ["<scope-limitation>"]
+}
+~~~
+
+MCP reports validated CI evidence; it does not create proof authority. A not-run, missing, malformed or unavailable CI result is not a pass.
+
+# 11. Golem natural-language mapping and evaluation
+
+## 11.1 Current-phase boundary
+
+The only Golem pretraining input in scope is approved, versioned natural-language intent/test material and its approved semantic pairs. This TDS does not assert that the required pretraining already exists or that it improves consistency. Code pretraining is not active and is outside this phase.
+
+Golem may produce schema-constrained candidates linking:
+
+- .ai obligations to .test scenarios;
+- intent/test text to proposed formal clauses; and
+- proposed clauses to existing test or verification artifacts.
+
+Every candidate includes source spans, provenance, confidence and ambiguity or missing-coverage escalation. Golem cannot edit approved intent, approve its own mapping, invoke a prover through MCP or mark evidence proved. Ambiguous and contradictory cases escalate to independent review instead of being guessed.
+
+## 11.2 Required evaluation
+
+M3/M4 must establish the retrieval-only baseline before attributing improvement to additional training. On identical held-out inputs, compare:
+
+1. retrieval only;
+2. natural-language pretraining only; and
+3. the combined retrieval plus pretraining pipeline.
+
+The evaluation must use approved versioned pairs, held-out repositories, rejected/ambiguous examples and negative controls. Report omitted obligations, false links, ambiguity escalation, calibration, independent-review disagreement, counts and confidence intervals. Dataset provenance and limitations are mandatory. Raw latent vectors and weights are not exchanged between agents. If consistency or improvement is not measured, the claim is removed.
+
+# 12. Orlog Agents orchestration and governance
+
+Orlog Agents may coordinate independent reviewer, prover, adversary and trust-auditor roles through plugin/tool adapters. These roles improve review and refutation coverage; their consensus is not deterministic evidence.
+
+Required constraints:
+
+- tasks, results and artifact references travel over A2A; raw latents and weights do not;
+- no automatic learning occurs over MCP/A2A wires;
+- AG-UI or equivalent human approval is required for file-applying and irreversible operations;
+- stale context and denied approvals stop dependent operations;
+- every delegation, approval, denial and artifact reference is auditable; and
+- earned autonomy is deferred to narrow, measured proposal classes only, never intent approval or proof certification.
+
+CI dispatch uses the existing approval-gated provider path. Orlog adapters do not gain a separate write path around repository policy.
+
+# 13. Security, trust and audit
+
+- Evidence manifests and receipts are versioned in Git and changed through policy-gated PRs.
+- Existing protected-branch, PR-only, squash Title (#N), green-CI and human-approval conventions remain unchanged.
+- MCP operations are read-only, repo-scoped, deny-by-default and append-only audited.
+- Receipts identify the CI run and exact verifier/input hashes; possession of a JSON verdict alone is insufficient.
+- Trusted assumptions, prover/compiler/runtime dependencies and CI infrastructure are explicitly included in the trusted computing base.
+- No hidden admit, assume or unchecked axiom is acceptable. Every residual assumption is visible and reviewed.
+- Public design repositories contain no private training corpus, raw latent/weight material or secrets. Corpus provenance and access controls remain in the owning repositories.
+- After TDS acceptance, a separate governance PR will propose ADR-0010 and update MoSCoW, traceability, gate.rego and README. Those changes are deliberately excluded from this draft-TDS PR.
+
+# 14. Milestones and tracker map
+
+All items are blocked by TDS-0002 acceptance except the review work in M0. Cross-repo coordination is tracked in this repository; implementation PRs belong to the owning repositories named in each subissue.
+
+| Milestone | Tracker | Scope and exit outcome |
+|---|---|---|
+| M0 | [#26](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/26) | Accept/revise this TDS; approve H6 method and hierarchy semantics; only then prepare acceptance artifacts |
+| M1 | [#27](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/27) | Versioned evidence manifest and deterministic validator with current/stale/refuted/trust fixtures |
+| M2 | [#28](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/28) | CI proof adapter and pure-C# genuine-proof/intentional-refutation pilot with measured trust boundary |
+| M3 | [#29](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/29) | Golem natural-language mapping proposals with provenance, confidence and ambiguity escalation |
+| M4 | [#30](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/30) | Retrieval baseline and natural-language pretraining A/B evaluation on held-out data |
+| M5 | [#31](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/31) | Read-only MCP proof-status and evidence-check tools returning CI validation and staleness |
+| M6 | [#32](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/32) | Orlog Agents orchestration, approval and audit adapters without proof authority |
+| M7 | [#33](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/33) | End-to-end pilot and measured evaluation report accepted by Lars |
+
+## 14.1 Program definition of done
+
+TDS accepted; evidence schema and hierarchy semantics approved; one genuine proof and one intentional refutation produce their expected CI outcomes; MCP returns current, stale, missing and refuted evidence correctly; natural-language mapping is measured against a retrieval-only baseline with held-out data and negative controls; specification/proof/review effort and trusted-boundary size are measured; and all results carry an honest evaluation status and explicit proof-scope limitations.
+
+# 15. Acceptance decisions for Lars
+
+Reviewing this draft requires explicit decisions on:
+
+1. the required formal-contract artifact format and its Intent Seat approval flow;
+2. the default-deny proof/trust propagation rules for inherits, composes and references;
+3. the evidence-manifest path, schema ownership and receipt-storage convention;
+4. the pure-C# pilot target and whether PDD Kit is the first optional backend; and
+5. corpus provenance, held-out evaluation data and acceptance thresholds for the Golem A/B comparison.
+
+Until these decisions are recorded and TDS-0002 is accepted, M1-M7 remain design placeholders and no implementation is authorized.
