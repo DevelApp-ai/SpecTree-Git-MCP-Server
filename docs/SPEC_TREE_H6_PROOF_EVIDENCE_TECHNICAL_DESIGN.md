@@ -151,7 +151,7 @@ Evidence has separate lifecycle, freshness and trust facets. Collapsing them int
 | Trust | untrusted | No explicit consumer-scoped acceptance of residual assumptions is recorded |
 | Trust | trusted | An authorized reviewer explicitly accepted named residual assumptions for a defined use and scope |
 
-MCP may expose a convenience state label using candidate, validated, approved, proved, trusted, stale and refuted, but it must also return the raw facets. Derived-label precedence is **refuted → stale → lifecycle**, with trust reported separately. Trusted must never upgrade refuted or stale evidence to proved.
+MCP must return the raw facets. It may also expose a convenience state label using candidate, validated, approved, proved, stale and refuted, derived with precedence **refuted → stale → lifecycle**. Trust is reported separately as trusted or untrusted and is never folded into that label. Trusted must never upgrade refuted or stale evidence to proved.
 
 # 6. Component boundaries
 
@@ -366,7 +366,7 @@ MCP reports validated CI evidence; it does not create proof authority. A not-run
 
 ## 11.1 Current-phase boundary
 
-The only Golem pretraining input in scope is approved, versioned natural-language intent/test material and its approved semantic pairs. This TDS does not assert that the required pretraining already exists or that it improves consistency. Code pretraining is not active and is outside this phase.
+The only Golem pretraining input in scope is approved, versioned natural-language intent/test text and approved natural-language pairings between that text. Formal contracts and code are evaluation targets, not pretraining inputs in this phase. This TDS does not assert that the required pretraining already exists or that it improves consistency. Code pretraining is not active and is outside this phase.
 
 Golem may produce schema-constrained candidates linking:
 
