@@ -1,9 +1,9 @@
 ---
 id: TDS-0002
 title: SpecTree H6 Proof Evidence and Intent/Test Verification
-status: Draft
+status: Accepted
 version: 0.1.1
-date: 2026-12-26
+date: 2026-12-27
 author: Lars Buch (DevelApp)
 tags: [spectree, h6, proof-evidence, intent, tests, mcp, golem, orlog]
 supersedes: []
@@ -13,7 +13,7 @@ governs: []
 
 # SpecTree H6 Proof Evidence and Intent/Test Verification
 
-> **Status: Draft for Lars Buch's review. This document is not accepted and does not authorize implementation.**  
+> **Status: Accepted by Lars Buch on 2026-12-27 as the architectural baseline. M0 is authorized; M1-M7 remain gated by section 15 and milestone dependencies.**  
 > Parent tracker: [#25](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/25). Acceptance milestone: [#26](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/26).
 
 # 1. Purpose and scope
@@ -451,15 +451,15 @@ CI dispatch uses the existing approval-gated provider path. Orlog adapters do no
 - Trusted assumptions, prover/compiler/runtime dependencies and CI infrastructure are explicitly included in the trusted computing base.
 - No hidden admit, assume or unchecked axiom is acceptable. Every residual assumption is visible and reviewed.
 - Public design repositories contain no private training corpus, raw latent/weight material or secrets. Corpus provenance and access controls remain in the owning repositories.
-- After TDS acceptance, a separate governance PR will propose ADR-0010 and update MoSCoW, traceability, gate.rego and README. Those changes are deliberately excluded from this draft-TDS PR.
+- TDS acceptance authorizes a separate governance PR proposing ADR-0010 and updates to MoSCoW, traceability, gate.rego and README. Those changes are deliberately excluded from this TDS PR.
 
 # 14. Milestones and tracker map
 
-All items are blocked by TDS-0002 acceptance except the review work in M0. Cross-repo coordination is tracked in this repository; implementation PRs belong to the owning repositories named in each subissue.
+M0 is active following TDS-0002 baseline acceptance. M1-M7 remain blocked by their milestone dependencies and the detailed decisions in section 15. Cross-repo coordination is tracked in this repository; implementation PRs belong to the owning repositories named in each subissue.
 
 | Milestone | Tracker | Scope and exit outcome |
 |---|---|---|
-| M0 | [#26](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/26) | Accept/revise this TDS; approve H6 method and hierarchy semantics; only then prepare acceptance artifacts |
+| M0 | [#26](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/26) | Record TDS acceptance; amend the H6 method and hierarchy semantics; prepare the acceptance artifacts |
 | M1 | [#27](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/27) | Versioned evidence manifest and deterministic validator with current/stale/refuted/trust fixtures |
 | M2 | [#28](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/28) | CI proof adapter and pure-C# genuine-proof/intentional-refutation pilot with measured trust boundary |
 | M3 | [#29](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/29) | Golem natural-language mapping proposals with provenance, confidence and ambiguity escalation |
@@ -472,9 +472,9 @@ All items are blocked by TDS-0002 acceptance except the review work in M0. Cross
 
 TDS accepted; evidence schema and hierarchy semantics approved; one genuine proof and one intentional refutation produce their expected CI outcomes; MCP returns current, stale, missing and refuted evidence correctly; natural-language mapping is measured against a retrieval-only baseline with held-out data and negative controls; specification/proof/review effort and trusted-boundary size are measured; and all results carry an honest evaluation status and explicit proof-scope limitations.
 
-# 15. Acceptance decisions for Lars
+# 15. Detailed decisions gated after baseline acceptance
 
-Reviewing this draft requires explicit decisions on:
+Baseline acceptance does not silently choose the following detailed inputs. Record explicit decisions before the affected milestone:
 
 1. the required formal-contract artifact format and its Intent Seat approval flow;
 2. the revised evidence facets, verdict meanings and dependency-specific proof/trust rules for inherits, composes and references;
@@ -482,4 +482,4 @@ Reviewing this draft requires explicit decisions on:
 4. the pure-C# pilot target and whether PDD Kit is the first optional backend; and
 5. corpus provenance, held-out evaluation data and acceptance thresholds for the Golem A/B comparison.
 
-Until these decisions are recorded and TDS-0002 is accepted, M1-M7 remain design placeholders and no implementation is authorized.
+TDS-0002 baseline acceptance is recorded on 2026-12-27 and authorizes M0 only. M1-M7 remain gated until their applicable detailed decisions and predecessor milestones are complete.
