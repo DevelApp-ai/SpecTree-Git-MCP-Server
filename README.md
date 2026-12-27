@@ -4,9 +4,18 @@ A .NET 8 MCP stdio server that gives agents policy-enforced, deny-by-default,
 fully audited Git access to configured local worktrees, plus SpecTree
 onboarding/guardrail tools backed by DevelApp-ai/SpecTreeGenerator.
 
-Design: docs/SPEC_TREE_GIT_MCP_SERVER_TECHNICAL_DESIGN.md (TDS v1.0).
-Decisions: docs/adrs/ADR-0001..0009. Requirements: docs/requirements/moscow.md.
-Traceability: docs/traceability/index.md.
+Design: docs/SPEC_TREE_GIT_MCP_SERVER_TECHNICAL_DESIGN.md (TDS-0001 v1.0) and
+docs/SPEC_TREE_H6_PROOF_EVIDENCE_TECHNICAL_DESIGN.md (TDS-0002 v0.1.1, accepted
+H6 baseline). Decisions: docs/adrs/ADR-0001..0010. Requirements:
+docs/requirements/moscow.md. Traceability: docs/traceability/index.md.
+
+## H6 proof-evidence status
+
+TDS-0002 and ADR-0010 record the accepted architectural baseline, not shipped
+functionality. M0 alone is authorized; M1-M7 remain gated. The planned
+spectree_proof_status and spectree_evidence_check tools, evidence manifest,
+validator and proof adapter are not implemented, so the tool count below remains
+21. H6PE-* requirements remain draft proposals rather than Satisfied By claims.
 
 ## Build and test
 

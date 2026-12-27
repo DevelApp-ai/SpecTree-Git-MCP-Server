@@ -4,6 +4,15 @@ Machine-readable requirements with Satisfied By traceability, per the
 deterministic-technical-design-specification conventions. The generated
 catalog in docs/traceability/index.md links every ID to ADR, code and test.
 
+## Accepted H6 design baseline
+
+TDS-0002 v0.1.1 and ADR-0010 are accepted as the architectural baseline for H6
+proof evidence. The H6PE-* identifiers in TDS-0002 section 4 remain draft
+proposals: they are intentionally absent from the requirement tables below and
+have no Satisfied By claims. No evidence manifest, validator, proof adapter or
+MCP proof-evidence tool is represented as shipped. M0 alone is authorized; M1-M7
+remain gated by TDS-0002 section 15 and milestone dependencies.
+
 ## Must Have
 
 | ID | Requirement | Satisfied By |

@@ -31,3 +31,9 @@ boundary gate (policies/gate.rego) requires ADR citations for governed paths.
 | GIT-W-001 | ADR-0006 | non-goal v1 | - |
 | GIT-W-002 | ADR-0006 | non-goal v1 | - |
 | GIT-W-003 | ADR-0004 | non-goal v1 | - |
+
+## Accepted design baseline, not requirement satisfaction
+
+| Design | ADR | Code | Verification |
+|--------|-----|------|--------------|
+| [TDS-0002 v0.1.1](../SPEC_TREE_H6_PROOF_EVIDENCE_TECHNICAL_DESIGN.md) | [ADR-0010](../adrs/ADR-0010.md) | No H6 proof-evidence implementation is shipped; H6PE-* requirements remain draft proposals | PR #34 passed Ubuntu, Windows and all_ok checks; M0-M7 delivery is tracked in [parent #25](https://github.com/DevelApp-ai/SpecTree-Git-MCP-Server/issues/25) |
