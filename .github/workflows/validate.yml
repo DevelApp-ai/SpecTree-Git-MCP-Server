@@ -6,17 +6,70 @@ on:
   pull_request:
     branches: [ main ]
 
+# v5 local-primary race pairs (design live-verified on software-field-guide
+# PR #180; same rollout as LocalWork #107 / LocalTaskhandler #197): Linux and
+# Windows pairs run LOCAL-FIRST on the z13 machines with a hosted fallback
+# lane that is budget-gated - while the org's hosted Actions minutes are
+# exhausted the hosted legs are SKIPPED (grey), never red, and the local
+# lanes carry the suite. Either lane green = pair green in all_ok.
+# contents/pull-requests: read for checkout + PR boundary gate;
+# actions: write lets the hosted stand-down steps cancel themselves via the
+# REST API (a denied cancel degrades to a duplicate lane, never a lost one).
 permissions:
   contents: read
   pull-requests: read
+  actions: write
 
 jobs:
-  build:
-    strategy:
-      matrix:
-        os: [ ubuntu-latest, windows-latest ]
-    runs-on: ${{ matrix.os }}
+  # Budget gate (v5 local-primary, design live-verified on software-field-guide
+  # PR #180; same rollout as LocalWork #107 / LocalTaskhandler #197): while the
+  # org's hosted Actions minutes are exhausted, every ubuntu-latest/windows-latest
+  # job fails at the orchestrator with "The job was not started because an
+  # Actions budget is preventing further use" and shows red in PR checks. This
+  # gate reads the verdict of the latest completed run of the scheduled
+  # "Hosted fallback probe" (.github/workflows/hosted-probe.yml, cron on main):
+  # budget blocked -> ran=false -> the hosted legs of the race pairs are
+  # SKIPPED (grey), never red; minutes back -> the next probe re-arms them
+  # within ~2h (or instantly via workflow_dispatch after merge). Runs on
+  # z13-a, never on z13-a-linux: the linux runners are the deep build queue,
+  # and a gate stuck behind that queue would deadlock every PR.
+  hosted-fallback-armed:
+    name: hosted-fallback-armed
+    runs-on: [self-hosted, z13-a]
+    timeout-minutes: 10
+    outputs:
+      ran: ${{ steps.probe.outputs.ran }}
+    steps:
+      - name: Read latest hosted-probe verdict
+        id: probe
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ran=false
+          run_id="$(curl -sS -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/hosted-probe.yml/runs?per_page=1&status=completed" \
+            | grep -oE '"id": *[0-9]+' | head -1 | grep -oE '[0-9]+' || true)"
+          if [ -n "$run_id" ]; then
+            conclusion="$(curl -sS -H "Authorization: Bearer $GH_TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" \
+              | awk 'BEGIN { RS = "{" } /"name": *"probe-hosted"/ { print; exit }' \
+              | grep -oE '"conclusion": *"[^"]*"' | head -1 \
+              | sed 's/.*"conclusion": *"//; s/"' || true)"
+            echo "latest probe (run $run_id) concluded: $conclusion"
+            if [ "$conclusion" = "success" ]; then ran=true; fi
+          else
+            echo "no completed hosted-probe run yet - treating hosted as unavailable"
+          fi
+          echo "ran=$ran" >> "$GITHUB_OUTPUT"
 
+  build-z13a-linux:
+    name: build-z13a-linux
+    timeout-minutes: 90
+    runs-on: [self-hosted, z13-a-linux]
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -52,7 +105,102 @@ jobs:
 
       - name: Verify formatting
         run: dotnet format SpecTreeGitMcp.sln --verify-no-changes
+      - name: Boundary gate (audit, policies/gate.rego)
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base="${{ github.event.pull_request.base.sha }}"
+          head="${{ github.event.pull_request.head.sha }}"
+          changed=$(git diff --name-only "$base" "$head")
+          governed=$(printf '%s\n' "$changed" | grep -E '^(src/|docs/adrs/|docs/requirements/|docs/traceability/|policies/|.github/workflows/)' || true)
+          if [ -z "$governed" ]; then
+            echo "no governed paths changed; gate passes"
+            exit 0
+          fi
+          echo "governed files changed:"; printf '%s\n' "$governed"
+          # curl only: gh is not assumed on the self-hosted z13 runners. The
+          # raw PR JSON is searched for the ADR pattern, so citing the ADR in
+          # the PR title also satisfies the gate (same intent, wider net).
+          body=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pulls/${{ github.event.pull_request.number }}")
+          if ! printf '%s\n' "$body" | grep -qE 'ADR-[0-9]{4}'; then
+            echo "::error ::governed paths changed but neither the PR body nor title cites an ADR-#### (see policies/gate.rego)"
+            exit 1
+          fi
+          echo "PR cites an ADR; gate passes"
 
+  build-linux-hosted:
+    name: build-linux-hosted
+    timeout-minutes: 90
+    runs-on: ubuntu-latest
+    needs: [hosted-fallback-armed]
+    if: needs.hosted-fallback-armed.outputs.ran == 'true'
+    steps:
+      - name: Follow the local lane - stand down when it carries, carry when it cannot
+        shell: bash
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100"
+          for i in $(seq 1 60); do
+            local_status=$(gh api "$jobs" --jq '.jobs[] | select(.name == "build-z13a-linux") | .status')
+            local_conclusion=$(gh api "$jobs" --jq '.jobs[] | select(.name == "build-z13a-linux") | .conclusion')
+            if [ "$local_status" = "queued" ]; then
+              echo "local lane queued (runner unreachable) - carrying the pair"
+              exit 0
+            fi
+            if [ "$local_status" = "completed" ]; then
+              if [ "$local_conclusion" = "success" ]; then
+                own_id=$(gh api "$jobs" --jq '.jobs[] | select(.name == "build-linux-hosted") | .id')
+                echo "local lane succeeded - standing down (cancelling job $own_id)"
+                gh api -X POST "repos/$GITHUB_REPOSITORY/actions/jobs/$own_id/cancel" || echo "cancel denied - carrying a duplicate lane"
+                sleep 30
+                exit 0
+              fi
+              echo "local lane concluded $local_conclusion - carrying the pair"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "local lane still in_progress after the follow window - carrying the pair"
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Checkout SpecTreeGenerator (pinned)
+        uses: actions/checkout@v5
+        with:
+          repository: DevelApp-ai/SpecTreeGenerator
+          ref: 80d12d485df47be55329ebd973e473435f0ecaa7
+          path: external/SpecTreeGenerator
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore SpecTreeGitMcp.sln
+
+      - name: Build (warnings as errors)
+        run: dotnet build SpecTreeGitMcp.sln -c Release --no-restore /warnaserror
+
+      - name: Test
+        shell: bash
+        run: dotnet test SpecTreeGitMcp.sln -c Release --no-build --logger "console;verbosity=detailed" 2>&1 | tee test-output.log
+
+      - name: Annotate test failures
+        if: failure()
+        shell: bash
+        run: grep -E "Failed [A-Za-z]|Error Message:|Expected:|Actual:|Exception" test-output.log | sed "s/^/::error ::/" | head -80 || true
+
+      - name: Verify formatting
+        run: dotnet format SpecTreeGitMcp.sln --verify-no-changes
       - name: Boundary gate (audit, policies/gate.rego)
         if: github.event_name == 'pull_request'
         shell: bash
@@ -74,3 +222,306 @@ jobs:
             exit 1
           fi
           echo "PR body cites an ADR; gate passes"
+
+  build-windows-z13a:
+    name: build-windows-z13a
+    timeout-minutes: 90
+    runs-on: [self-hosted, z13-a]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Checkout SpecTreeGenerator (pinned)
+        uses: actions/checkout@v5
+        with:
+          repository: DevelApp-ai/SpecTreeGenerator
+          ref: 80d12d485df47be55329ebd973e473435f0ecaa7
+          path: external/SpecTreeGenerator
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore SpecTreeGitMcp.sln
+
+      - name: Build (warnings as errors)
+        run: dotnet build SpecTreeGitMcp.sln -c Release --no-restore /warnaserror
+
+      - name: Test
+        shell: bash
+        run: dotnet test SpecTreeGitMcp.sln -c Release --no-build --logger "console;verbosity=detailed" 2>&1 | tee test-output.log
+
+      - name: Annotate test failures
+        if: failure()
+        shell: bash
+        run: grep -E "Failed [A-Za-z]|Error Message:|Expected:|Actual:|Exception" test-output.log | sed "s/^/::error ::/" | head -80 || true
+
+      - name: Verify formatting
+        run: dotnet format SpecTreeGitMcp.sln --verify-no-changes
+      - name: Boundary gate (audit, policies/gate.rego)
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base="${{ github.event.pull_request.base.sha }}"
+          head="${{ github.event.pull_request.head.sha }}"
+          changed=$(git diff --name-only "$base" "$head")
+          governed=$(printf '%s\n' "$changed" | grep -E '^(src/|docs/adrs/|docs/requirements/|docs/traceability/|policies/|.github/workflows/)' || true)
+          if [ -z "$governed" ]; then
+            echo "no governed paths changed; gate passes"
+            exit 0
+          fi
+          echo "governed files changed:"; printf '%s\n' "$governed"
+          # curl only: gh is not assumed on the self-hosted z13 runners. The
+          # raw PR JSON is searched for the ADR pattern, so citing the ADR in
+          # the PR title also satisfies the gate (same intent, wider net).
+          body=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pulls/${{ github.event.pull_request.number }}")
+          if ! printf '%s\n' "$body" | grep -qE 'ADR-[0-9]{4}'; then
+            echo "::error ::governed paths changed but neither the PR body nor title cites an ADR-#### (see policies/gate.rego)"
+            exit 1
+          fi
+          echo "PR cites an ADR; gate passes"
+
+  build-windows-hosted:
+    name: build-windows-hosted
+    timeout-minutes: 90
+    runs-on: windows-latest
+    needs: [hosted-fallback-armed]
+    if: needs.hosted-fallback-armed.outputs.ran == 'true'
+    steps:
+      - name: Follow the local lane - stand down when it carries, carry when it cannot
+        shell: bash
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100"
+          for i in $(seq 1 60); do
+            local_status=$(gh api "$jobs" --jq '.jobs[] | select(.name == "build-windows-z13a") | .status')
+            local_conclusion=$(gh api "$jobs" --jq '.jobs[] | select(.name == "build-windows-z13a") | .conclusion')
+            if [ "$local_status" = "queued" ]; then
+              echo "local lane queued (runner unreachable) - carrying the pair"
+              exit 0
+            fi
+            if [ "$local_status" = "completed" ]; then
+              if [ "$local_conclusion" = "success" ]; then
+                own_id=$(gh api "$jobs" --jq '.jobs[] | select(.name == "build-windows-hosted") | .id')
+                echo "local lane succeeded - standing down (cancelling job $own_id)"
+                gh api -X POST "repos/$GITHUB_REPOSITORY/actions/jobs/$own_id/cancel" || echo "cancel denied - carrying a duplicate lane"
+                sleep 30
+                exit 0
+              fi
+              echo "local lane concluded $local_conclusion - carrying the pair"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "local lane still in_progress after the follow window - carrying the pair"
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Checkout SpecTreeGenerator (pinned)
+        uses: actions/checkout@v5
+        with:
+          repository: DevelApp-ai/SpecTreeGenerator
+          ref: 80d12d485df47be55329ebd973e473435f0ecaa7
+          path: external/SpecTreeGenerator
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore SpecTreeGitMcp.sln
+
+      - name: Build (warnings as errors)
+        run: dotnet build SpecTreeGitMcp.sln -c Release --no-restore /warnaserror
+
+      - name: Test
+        shell: bash
+        run: dotnet test SpecTreeGitMcp.sln -c Release --no-build --logger "console;verbosity=detailed" 2>&1 | tee test-output.log
+
+      - name: Annotate test failures
+        if: failure()
+        shell: bash
+        run: grep -E "Failed [A-Za-z]|Error Message:|Expected:|Actual:|Exception" test-output.log | sed "s/^/::error ::/" | head -80 || true
+
+      - name: Verify formatting
+        run: dotnet format SpecTreeGitMcp.sln --verify-no-changes
+      - name: Boundary gate (audit, policies/gate.rego)
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base="${{ github.event.pull_request.base.sha }}"
+          head="${{ github.event.pull_request.head.sha }}"
+          changed=$(git diff --name-only "$base" "$head")
+          governed=$(printf '%s\n' "$changed" | grep -E '^(src/|docs/adrs/|docs/requirements/|docs/traceability/|policies/|.github/workflows/)' || true)
+          if [ -z "$governed" ]; then
+            echo "no governed paths changed; gate passes"
+            exit 0
+          fi
+          echo "governed files changed:"; printf '%s\n' "$governed"
+          body=$(gh pr view "${{ github.event.pull_request.number }}" --json body --jq .body)
+          if ! printf '%s\n' "$body" | grep -qE 'ADR-[0-9]{4}'; then
+            echo "::error ::governed paths changed but the PR body cites no ADR-#### (see policies/gate.rego)"
+            exit 1
+          fi
+          echo "PR body cites an ADR; gate passes"
+
+  # all_ok merge gate - Global decision DevelApp-Repo-Global#100, tracking
+  # #103. v5 local-primary: concludes on the z13-a runner; each pair is green
+  # when EITHER its hosted lane (result success) or its local lane (polled to
+  # a terminal state) succeeded. When the budget gate skips the hosted legs
+  # (ran=false), their needs results read 'skipped' and the local lanes are
+  # the primary carriers.
+  all_ok:
+    name: all_ok
+    needs: [build-linux-hosted, build-windows-hosted]
+    if: always()
+    timeout-minutes: 50
+    runs-on: [self-hosted, z13-a]
+    steps:
+      - name: Any-lane verdict per pair
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # curl+awk only: gh is not assumed on the self-hosted z13-a runner
+          # (same reader the live-verified sfg PR #180 gate uses).
+          jobs="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100"
+          auth=(-H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json")
+          hl='${{ needs.build-linux-hosted.result }}'
+          hw='${{ needs.build-windows-hosted.result }}'
+          read_lane() {
+            local want="$1"
+            for i in $(seq 1 40); do
+              read -r st cn <<< "$(curl -sS "${auth[@]}" "$jobs" | awk -v want="$want" '
+                BEGIN { RS = "{" }
+                {
+                  if (!match($0, /"name": *"[^"]*"/)) next
+                  nm = substr($0, RSTART, RLENGTH)
+                  sub(/^"name": *"/, "", nm); sub(/"$/, "", nm)
+                  if (nm != want) next
+                  st = "?"; cn = "none"
+                  if (match($0, /"status": *"[^"]*"/)) {
+                    st = substr($0, RSTART, RLENGTH); sub(/^"status": *"/, "", st); sub(/"$/, "", st)
+                  }
+                  if (match($0, /"conclusion": *(null|"[^"]*")/)) {
+                    cn = substr($0, RSTART, RLENGTH); sub(/^"conclusion": */, "", cn); gsub(/"/, "", cn)
+                  }
+                  print st " " cn; exit
+                }')"
+              if [ "$st" = "completed" ]; then
+                echo "$cn"
+                return 0
+              fi
+              sleep 30
+            done
+            echo "never-concluded"
+            return 0
+          }
+          if [ "$hl" != "success" ]; then
+            cn="$(read_lane build-z13a-linux)"
+            if [ "$cn" != "success" ]; then
+              echo "::error::linux pair failed (hosted $hl, local $cn)"
+              exit 1
+            fi
+          fi
+          echo "all_ok - linux pair green (hosted $hl, local carried where needed)"
+          if [ "$hw" != "success" ]; then
+            cn="$(read_lane build-windows-z13a)"
+            if [ "$cn" != "success" ]; then
+              echo "::error::windows pair failed (hosted $hw, local $cn)"
+              exit 1
+            fi
+          fi
+          echo "all_ok - windows pair green (hosted $hw, local carried where needed)"
+
+  # Hosted twin of the all_ok gate - gated by the same budget probe as every
+  # hosted leg (budget blocked -> SKIPPED, never red). Follows the local
+  # all_ok lane: local success -> it cancels itself (the local verdict
+  # carries); local failure or an unreachable z13-a -> it carries the verdict.
+  all_ok-hosted:
+    name: all_ok-hosted
+    needs: [hosted-fallback-armed, build-linux-hosted, build-windows-hosted]
+    if: always() && needs.hosted-fallback-armed.outputs.ran == 'true'
+    timeout-minutes: 50
+    runs-on: ubuntu-latest
+    steps:
+      - name: Follow the local all_ok - stand down when it carries, carry when it cannot
+        shell: bash
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100"
+          for i in $(seq 1 30); do
+            local_status=$(gh api "$jobs" --jq '.jobs[] | select(.name == "all_ok") | .status')
+            local_conclusion=$(gh api "$jobs" --jq '.jobs[] | select(.name == "all_ok") | .conclusion')
+            if [ "$local_status" = "queued" ]; then
+              echo "local all_ok queued (runner unreachable) - carrying the verdict"
+              exit 0
+            fi
+            if [ "$local_status" = "completed" ]; then
+              if [ "$local_conclusion" = "success" ]; then
+                own_id=$(gh api "$jobs" --jq '.jobs[] | select(.name == "all_ok-hosted") | .id')
+                echo "local all_ok succeeded - standing down (cancelling job $own_id)"
+                gh api -X POST "repos/$GITHUB_REPOSITORY/actions/jobs/$own_id/cancel" || echo "cancel denied - carrying a duplicate verdict"
+                sleep 30
+                exit 0
+              fi
+              echo "local all_ok concluded $local_conclusion - carrying the verdict"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "local all_ok still in_progress after the follow window - carrying the verdict"
+      - name: Any-lane verdict per pair
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100"
+          hl='${{ needs.build-linux-hosted.result }}'
+          hw='${{ needs.build-windows-hosted.result }}'
+          poll_local() {
+            local lane="$1"
+            for i in $(seq 1 40); do
+              s=$(gh api "$jobs" --jq ".jobs[] | select(.name == \"$lane\") | .status")
+              if [ "$s" = "completed" ]; then
+                c=$(gh api "$jobs" --jq ".jobs[] | select(.name == \"$lane\") | .conclusion")
+                echo "$c"
+                return 0
+              fi
+              sleep 30
+            done
+            echo "never-concluded"
+            return 0
+          }
+          if [ "$hl" != "success" ]; then
+            cn="$(poll_local build-z13a-linux)"
+            if [ "$cn" != "success" ]; then
+              echo "::error::linux pair failed (hosted $hl, local $cn)"
+              exit 1
+            fi
+          fi
+          if [ "$hw" != "success" ]; then
+            cn="$(poll_local build-windows-z13a)"
+            if [ "$cn" != "success" ]; then
+              echo "::error::windows pair failed (hosted $hw, local $cn)"
+              exit 1
+            fi
+          fi
+          echo "all_ok - every pair carried by at least one lane"
